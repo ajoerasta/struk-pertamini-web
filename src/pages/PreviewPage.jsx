@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { useAppStore } from '../store/useAppStore'
 import StrukPertamina4 from '../components/StrukPertamina4'
 
 export default function PreviewPage({ onPrint, printing }) {
   const s = useAppStore()
+  const [mode, setMode] = useState('text')
 
   return (
     <div className="p-4 space-y-4">
@@ -40,9 +42,23 @@ export default function PreviewPage({ onPrint, printing }) {
           </label>
         </div>
 
-        <button onClick={onPrint} disabled={!s.printerConnected || printing}
+        <div>
+          <div className="text-xs text-gray-500 mb-1">Mode Cetak</div>
+          <div className="grid grid-cols-2 border border-primary rounded-xl overflow-hidden">
+            <button onClick={() => setMode('text')}
+              className={`py-2 text-sm font-medium ${mode === 'text' ? 'bg-primary text-white' : 'bg-white text-gray-700'}`}>
+              📝 Text (Cepat)
+            </button>
+            <button onClick={() => setMode('image')}
+              className={`py-2 text-sm font-medium ${mode === 'image' ? 'bg-primary text-white' : 'bg-white text-gray-700'}`}>
+              🖼️ Gambar (Mirip Preview)
+            </button>
+          </div>
+        </div>
+
+        <button onClick={() => onPrint(mode)} disabled={!s.printerConnected || printing}
           className="w-full py-3 rounded-xl bg-orange text-white font-medium disabled:opacity-50">
-          {printing ? '⏳ Mencetak...' : s.printerConnected ? '🖨️ Cetak' : '🔗 Sambung Printer Dulu'}
+          {printing ? '⏳ Mencetak...' : s.printerConnected ? `🖨️ Cetak (${mode === 'text' ? 'Text' : 'Gambar'})` : '🔗 Sambung Printer Dulu'}
         </button>
       </div>
     </div>

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useAppStore } from './store/useAppStore'
 import { printer } from './services/printerService'
 import { buildStrukEscPos, cmdInit, cmdAlign, textToBytes, cmdFeed, cmdCut } from './services/escpos'
+import { renderStrukToRaster, buildRasterEscPos } from './services/receiptImage'
 
 import Splash from './components/Splash'
 import BottomNav from './components/BottomNav'
@@ -50,7 +51,7 @@ export default function App() {
     showToast('Printer diputus')
   }
 
-  async function handlePrint() {
+  async function handlePrint(mode = 'text') {
     if (!state.printerConnected) { showToast('Sambung printer dulu'); return }
     setPrinting(true)
     try {
@@ -60,9 +61,23 @@ export default function App() {
       const dt = new Date(state.waktu)
       const waktuStr = `${String(dt.getDate()).padStart(2,'0')}/${String(dt.getMonth()+1).padStart(2,'0')}/${dt.getFullYear()} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}:${String(dt.getSeconds()).padStart(2,'0')}`
       const total = (produk?.harga || 0) * state.volume
-      const data = buildStrukEscPos(state, spbu, produk, waktuStr, total, tpl)
-      await printer.write(data)
-      showToast('✅ Struk terkirim')
+
+      if (mode === 'image') {
+        const raster = await renderStrukToRaster(state, spbu, produk, waktuStr, total, tpl)
+        const header = new Uint8Array([...cmdInit(), ...cmdAlign(1)])
+        const image = buildRasterEscPos(raster)
+        const footer = new Uint8Array([...cmdFeed(4), ...cmdCut()])
+        const combined = new Uint8Array(header.length + image.length + footer.length)
+        combined.set(header, 0)
+        combined.set(image, header.length)
+        combined.set(footer, header.length + image.length)
+        await printer.write(combined)
+        showToast('✅ Struk (gambar) terkirim')
+      } else {
+        const data = buildStrukEscPos(state, spbu, produk, waktuStr, total, tpl)
+        await printer.write(data)
+        showToast('✅ Struk (text) terkirim')
+      }
     } catch (err) {
       showToast('❌ ' + err.message, 4000)
     } finally {
