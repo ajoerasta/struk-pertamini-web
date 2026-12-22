@@ -2,8 +2,7 @@ import { useState, useEffect } from 'react'
 import { useAppStore } from './store/useAppStore'
 import { printer } from './services/printerService'
 import { buildStrukEscPosChunks, cmdInit, cmdAlign, textToBytes, cmdFeed, cmdCut } from './services/escpos'
-import { renderStrukToRaster, buildRasterEscPos, renderLogoToBitmap } from './services/receiptImage'
-import { testRasterBox, testRasterBoxChunked } from './services/escposTestBox'
+import { test1Box } from './services/escposTest1'
 
 import Splash from './components/Splash'
 import BottomNav from './components/BottomNav'
@@ -52,7 +51,7 @@ export default function App() {
     showToast('Printer diputus')
   }
 
-  async function handlePrint(mode = 'text') {
+  async function handlePrint() {
     if (!state.printerConnected) { showToast('Sambung printer dulu'); return }
     setPrinting(true)
     try {
@@ -63,25 +62,12 @@ export default function App() {
       const waktuStr = `${String(dt.getDate()).padStart(2,'0')}/${String(dt.getMonth()+1).padStart(2,'0')}/${dt.getFullYear()} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}:${String(dt.getSeconds()).padStart(2,'0')}`
       const total = (produk?.harga || 0) * state.volume
 
-      if (mode === 'image') {
-        const raster = await renderStrukToRaster(state, spbu, produk, waktuStr, total, tpl)
-        const header = new Uint8Array([...cmdInit(), ...cmdAlign(1)])
-        const image = buildRasterEscPos(raster)
-        const footer = new Uint8Array([...cmdFeed(4), ...cmdCut()])
-        const combined = new Uint8Array(header.length + image.length + footer.length)
-        combined.set(header, 0)
-        combined.set(image, header.length)
-        combined.set(footer, header.length + image.length)
-        await printer.write(combined)
-        showToast('✅ Struk (gambar) terkirim')
-      } else {
-        const chunks = buildStrukEscPosChunks(state, spbu, produk, waktuStr, total, tpl)
-        for (const chunk of chunks) {
-          await printer.write(chunk)
-          await new Promise(r => setTimeout(r, 80))
-        }
-        showToast('✅ Struk (text) terkirim')
+      const chunks = buildStrukEscPosChunks(state, spbu, produk, waktuStr, total, tpl)
+      for (const chunk of chunks) {
+        await printer.write(chunk)
+        await new Promise(r => setTimeout(r, 80))
       }
+      showToast('✅ Struk terkirim')
     } catch (err) {
       showToast('❌ ' + err.message, 4000)
     } finally {
@@ -102,18 +88,8 @@ export default function App() {
   async function handleTestBox() {
     if (!state.printerConnected) { showToast('Sambung printer dulu'); return }
     try {
-      await testRasterBox(printer)
-      showToast('✅ Test box (17 byte) terkirim')
-    } catch (err) {
-      showToast('❌ ' + err.message, 4000)
-    }
-  }
-
-  async function handleTestBoxChunked() {
-    if (!state.printerConnected) { showToast('Sambung printer dulu'); return }
-    try {
-      await testRasterBoxChunked(printer)
-      showToast('✅ Test box chunked terkirim')
+      await test1Box(printer)
+      showToast('✅ Test kotak 1 terkirim')
     } catch (err) {
       showToast('❌ ' + err.message, 4000)
     }
@@ -124,7 +100,7 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col bg-[#eef0f5]">
       <div className="flex-1 overflow-y-auto pb-24">
-        {tab === 'connect' && <ConnectPage onConnect={handleConnect} onDisconnect={handleDisconnect} onTestPrint={handleTestPrint} onTestBox={handleTestBox} onTestBoxChunked={handleTestBoxChunked} printerStatus={printerStatus} />}
+        {tab === 'connect' && <ConnectPage onConnect={handleConnect} onDisconnect={handleDisconnect} onTestPrint={handleTestPrint} onTestBox={handleTestBox} printerStatus={printerStatus} />}
         {tab === 'template' && <TemplatePage onPreview={() => setTab('preview')} />}
         {tab === 'preview' && <PreviewPage onPrint={handlePrint} printing={printing} />}
         {tab === 'setting' && <SettingPage />}
