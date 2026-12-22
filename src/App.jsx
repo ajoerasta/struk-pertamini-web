@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useAppStore } from './store/useAppStore'
 import { printer } from './services/printerService'
 import { buildStrukEscPosChunks, cmdInit, cmdAlign, textToBytes, cmdFeed, cmdCut } from './services/escpos'
-import { renderStrukToRaster, buildRasterEscPos } from './services/receiptImage'
+import { renderStrukToRaster, buildRasterEscPos, renderLogoToBitmap } from './services/receiptImage'
 
 import Splash from './components/Splash'
 import BottomNav from './components/BottomNav'
@@ -74,6 +74,22 @@ export default function App() {
         await printer.write(combined)
         showToast('✅ Struk (gambar) terkirim')
       } else {
+        // Mode text — kirim logo bitmap dulu (kalau showLogo & logo aktif)
+        const maxWidth = state.printerSize === 80 ? 576 : 384
+        if (state.showLogo && tpl?.logo && tpl.logo !== 'Tanpa Logo') {
+          const logo = await renderLogoToBitmap(maxWidth)
+          if (logo) {
+            const logoBytes = buildRasterEscPos(logo)
+            const align = new Uint8Array([...cmdAlign(1)])
+            const after = new Uint8Array([...cmdFeed(0)]) // spasi setelah logo
+            await printer.write(align)
+            await new Promise(r => setTimeout(r, 80))
+            await printer.write(logoBytes)
+            await new Promise(r => setTimeout(r, 120))
+          }
+        }
+
+        // Kirim teks chunk dengan delay
         const chunks = buildStrukEscPosChunks(state, spbu, produk, waktuStr, total, tpl)
         for (const chunk of chunks) {
           await printer.write(chunk)

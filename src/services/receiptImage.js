@@ -1,4 +1,3 @@
-// Helper load image
 function loadImage(src) {
   return new Promise((resolve, reject) => {
     const img = new Image()
@@ -9,12 +8,59 @@ function loadImage(src) {
   })
 }
 
+// ===== Convert logo PNG → bitmap ESC/POS =====
+export async function renderLogoToBitmap(maxWidth = 384) {
+  try {
+    const img = await loadImage('/logo-pertamina.png')
+    const ratio = img.height / img.width
+    const w = Math.min(maxWidth, img.width)
+    const h = Math.round(w * ratio)
+    // Sesuaikan kelipatan 8
+    const width8 = Math.ceil(w / 8) * 8
+    const height8 = h
+
+    const canvas = document.createElement('canvas')
+    canvas.width = width8
+    canvas.height = height8
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(0, 0, width8, height8)
+    ctx.drawImage(img, (width8 - w) / 2, 0, w, h)
+
+    const imageData = ctx.getImageData(0, 0, width8, height8).data
+    const bitmap = []
+    for (let y = 0; y < height8; y++) {
+      for (let x = 0; x < width8; x += 8) {
+        let byte = 0
+        for (let b = 0; b < 8; b++) {
+          const idx = (y * width8 + x + b) * 4
+          const r = imageData[idx], g = imageData[idx + 1], bl = imageData[idx + 2], a = imageData[idx + 3]
+          const dark = (r + g + bl) / 3 < 180 && a > 100
+          if (dark) byte |= (1 << (7 - b))
+        }
+        bitmap.push(byte)
+      }
+    }
+    return { bitmap: new Uint8Array(bitmap), width: width8, height: height8 }
+  } catch (e) {
+    return null
+  }
+}
+
+// ===== Render struk penuh (mode gambar) =====
 export async function renderStrukToRaster(state, spbu, produk, waktuStr, total, template) {
+  if (document.fonts) {
+    try {
+      await document.fonts.load('20px CorpoMono')
+      await document.fonts.ready
+    } catch {}
+  }
+
   const cols = state.printerSize === 80 ? 48 : 32
-  const lineHeight = 22
-  const padding = 12
-  const fontSize = state.printerSize === 80 ? 20 : 15
-  const fontFamily = '"CorpoMono", monospace'
+  const lineHeight = 26
+  const padding = 14
+  const fontSize = state.printerSize === 80 ? 24 : 20
+  const fontFamily = '"CorpoMono", "Share Tech Mono", monospace'
 
   let logoImg = null
   if (state.showLogo && template?.logo && template.logo !== 'Tanpa Logo') {
@@ -25,7 +71,7 @@ export async function renderStrukToRaster(state, spbu, produk, waktuStr, total, 
   if (template?.header) {
     template.header.forEach(h => { if (h) lines.push({ align: template.headerAlign.toLowerCase(), text: h }) })
   }
-  lines.push({ align: 'center', text: spbu.noSpbu.replace(/\./g, ','), tall: true, bold: true })
+  lines.push({ align: 'center', text: spbu.noSpbu.replace(/,/g, '.'), tall: true })
   lines.push({ align: 'center', text: spbu.nama, bold: true })
   lines.push({ align: 'center', text: spbu.alamat })
 
@@ -68,9 +114,11 @@ export async function renderStrukToRaster(state, spbu, produk, waktuStr, total, 
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
   const width = state.printerSize === 80 ? 576 : 384
-  const logoH = logoImg ? 50 : 0
+  const logoH = logoImg ? 100 : 0
   const logoMb = logoImg ? 8 : 0
-  const height = lines.reduce((h, l) => h + (l.tall ? lineHeight * 2 : lineHeight), padding * 2 + logoH + logoMb)
+  const tallScaleY = 1.8
+  const tallLineH = Math.round(lineHeight * tallScaleY)
+  const height = lines.reduce((h, l) => h + (l.tall ? tallLineH : lineHeight), padding * 2 + logoH + logoMb)
 
   canvas.width = width
   canvas.height = height
@@ -88,14 +136,24 @@ export async function renderStrukToRaster(state, spbu, produk, waktuStr, total, 
   }
 
   for (const l of lines) {
-    const h = l.tall ? lineHeight * 2 : lineHeight
-    const fs = l.tall ? fontSize * 2 : fontSize
+    const isTall = !!l.tall
+    const h = isTall ? tallLineH : lineHeight
+    const fs = fontSize
     ctx.font = `${l.bold ? 'bold ' : ''}${fs}px ${fontFamily}`
 
     let x = padding
     if (l.align === 'center') x = (width - ctx.measureText(l.text).width) / 2
     else if (l.align === 'right') x = width - ctx.measureText(l.text).width - padding
-    ctx.fillText(l.text, x, y)
+
+    if (isTall) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.scale(1, tallScaleY)
+      ctx.fillText(l.text, 0, 0)
+      ctx.restore()
+    } else {
+      ctx.fillText(l.text, x, y)
+    }
     y += h
   }
 
@@ -109,7 +167,7 @@ export async function renderStrukToRaster(state, spbu, produk, waktuStr, total, 
         if (px >= width) break
         const idx = (yy * width + px) * 4
         const r = imageData[idx], g = imageData[idx + 1], bl = imageData[idx + 2], a = imageData[idx + 3]
-        const dark = (r + g + bl) / 3 < 128 && a > 128
+        const dark = (r + g + bl) / 3 < 180 && a > 100
         if (dark) byte |= (1 << (7 - b))
       }
       bitmap.push(byte)

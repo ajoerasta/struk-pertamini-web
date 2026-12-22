@@ -7,7 +7,7 @@ export const cmdSize = (w, h) => [GS, 0x21, (w ? 0x10 : 0) | (h ? 0x01 : 0)]
 export const cmdFeed = (n = 1) => [ESC, 0x64, n]
 export const cmdCut = () => [GS, 0x56, 0x00]
 
-// Return array of chunks (Uint8Array) supaya bisa dikirim dengan delay
+// Build chunks struk (tanpa logo — logo dikirim terpisah)
 export function buildStrukEscPosChunks(state, spbu, produk, waktuStr, total, template) {
   const chunks = []
   const line = s => [...textToBytes(s), LF]
@@ -18,20 +18,17 @@ export function buildStrukEscPosChunks(state, spbu, produk, waktuStr, total, tem
     return line(l + ' '.repeat(gap) + r)
   }
 
-  const noSpbu = String(spbu.noSpbu || '')
+  const noSpbu = String(spbu.noSpbu || '').replace(/,/g, '.')
 
   chunks.push(cmdInit())
 
-  if (state.showLogo && template?.logo && template.logo !== 'Tanpa Logo') {
-    chunks.push(cmdAlign(1))
-    chunks.push(line('// ' + template.logo.toUpperCase()))
-  }
+  // Header
   if (template?.header) {
     chunks.push(cmdAlign(template.headerAlign === 'Kiri' ? 0 : template.headerAlign === 'Kanan' ? 2 : 1))
     template.header.forEach(h => { if (h) chunks.push(line(h)) })
   }
 
-  // NOMOR SPBU — GS! 0x01 (double height)
+  // Nomor SPBU (GS! 0x01 = tinggi ramping)
   chunks.push(cmdAlign(1))
   chunks.push([GS, 0x21, 0x01])
   chunks.push(line(noSpbu))
@@ -76,11 +73,9 @@ export function buildStrukEscPosChunks(state, spbu, produk, waktuStr, total, tem
   chunks.push(cmdFeed(4))
   chunks.push(cmdCut())
 
-  // Convert tiap chunk jadi Uint8Array
   return chunks.map(c => new Uint8Array(c))
 }
 
-// Fallback buat mode lama
 export function buildStrukEscPos(state, spbu, produk, waktuStr, total, template) {
   const chunks = buildStrukEscPosChunks(state, spbu, produk, waktuStr, total, template)
   const totalLen = chunks.reduce((a, c) => a + c.length, 0)
