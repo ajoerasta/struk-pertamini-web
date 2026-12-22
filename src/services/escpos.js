@@ -23,8 +23,13 @@ export function buildStrukEscPos(state, spbu, produk, waktuStr, total, template)
     push(cmdAlign(template.headerAlign === 'Kiri' ? 0 : template.headerAlign === 'Kanan' ? 2 : 1))
     template.header.forEach(h => h && line(h))
   }
-  push(cmdAlign(1), cmdSize(1, 1), cmdBold(true)); line(spbu.noSpbu)
-  push(cmdSize(0, 0)); line(spbu.nama); push(cmdBold(false)); line(spbu.alamat)
+
+  // NOMOR SPBU — tinggi doang (ramping)
+  push(cmdAlign(1), cmdSize(0, 1), cmdBold(true))
+  line(spbu.noSpbu)
+  push(cmdSize(0, 0), cmdBold(false))
+  line(spbu.nama)
+  line(spbu.alamat)
 
   push(cmdAlign(0))
   twoCol(`Shift: ${state.shift || ''}`, `No. Trans: ${state.noTrans || ''}`)
