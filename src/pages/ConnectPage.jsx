@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useAppStore } from '../store/useAppStore'
 import BluetoothPicker from '../components/BluetoothPicker'
 
-export default function ConnectPage({ onConnect, onDisconnect, onTestPrint, printerStatus }) {
+export default function ConnectPage({ onConnect, onDisconnect, onTestPrint, onTestCommand, printerStatus }) {
   const s = useAppStore()
   const [supported, setSupported] = useState(true)
   const [showPicker, setShowPicker] = useState(false)
@@ -75,11 +75,15 @@ export default function ConnectPage({ onConnect, onDisconnect, onTestPrint, prin
            printerStatus === 'connecting' ? '⏳ Menyambung...' :
            s.printerConnected ? '✅ Tersambung' : 'Sambung'}
         </button>
-
         {s.printerConnected && (
-          <div className="flex gap-2">
-            <button onClick={onTestPrint} className="flex-1 py-2 rounded-lg bg-gray-200 text-sm">🖨️ Cetak Test</button>
-            <button onClick={onDisconnect} className="flex-1 py-2 rounded-lg bg-red-100 text-red-600 text-sm">❌ Putuskan</button>
+          <div className="flex flex-col gap-2">
+            <div className="flex gap-2">
+              <button onClick={onTestPrint} className="flex-1 py-2 rounded-lg bg-gray-200 text-sm">🖨️ Cetak Test</button>
+              <button onClick={onDisconnect} className="flex-1 py-2 rounded-lg bg-red-100 text-red-600 text-sm">❌ Putuskan</button>
+            </div>
+            <button onClick={onTestCommand} className="w-full py-2 rounded-lg bg-yellow-100 text-yellow-800 text-sm font-medium">
+              🧪 Test Semua Kombinasi SPBU
+            </button>
           </div>
         )}
       </div>

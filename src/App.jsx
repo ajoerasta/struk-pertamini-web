@@ -3,6 +3,7 @@ import { useAppStore } from './store/useAppStore'
 import { printer } from './services/printerService'
 import { buildStrukEscPos, cmdInit, cmdAlign, textToBytes, cmdFeed, cmdCut } from './services/escpos'
 import { renderStrukToRaster, buildRasterEscPos } from './services/receiptImage'
+import { runAllTests } from './services/escposTest'
 
 import Splash from './components/Splash'
 import BottomNav from './components/BottomNav'
@@ -95,12 +96,23 @@ export default function App() {
     }
   }
 
+  async function handleTestCommand() {
+    if (!state.printerConnected) { showToast('Sambung printer dulu'); return }
+    try {
+      const spbu = state.getActiveSpbu()
+      await runAllTests(printer, spbu.noSpbu || '13,251,503')
+      showToast('✅ Test kombinasi terkirim')
+    } catch (err) {
+      showToast('❌ ' + err.message, 4000)
+    }
+  }
+
   if (showSplash) return <Splash onDone={() => setShowSplash(false)} />
 
   return (
     <div className="min-h-screen flex flex-col bg-[#eef0f5]">
       <div className="flex-1 overflow-y-auto pb-24">
-        {tab === 'connect' && <ConnectPage onConnect={handleConnect} onDisconnect={handleDisconnect} onTestPrint={handleTestPrint} printerStatus={printerStatus} />}
+        {tab === 'connect' && <ConnectPage onConnect={handleConnect} onDisconnect={handleDisconnect} onTestPrint={handleTestPrint} onTestCommand={handleTestCommand} printerStatus={printerStatus} />}
         {tab === 'template' && <TemplatePage onPreview={() => setTab('preview')} />}
         {tab === 'preview' && <PreviewPage onPrint={handlePrint} printing={printing} />}
         {tab === 'setting' && <SettingPage />}
