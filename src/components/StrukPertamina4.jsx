@@ -14,20 +14,16 @@ export default function StrukPertamina4() {
   const total = (produk?.harga || 0) * s.volume
   const widthPx = s.printerSize === 80 ? 400 : 300
   const Hr = () => <div className="border-t border-dashed border-black my-1 w-full" />
-
   const subsidiText = (str) => str.replace(/\[subsidi\]/g, Number(s.subsidi || 0).toLocaleString('en-US'))
+  const noSpbuFmt = String(spbu.noSpbu || '').replace(/\./g, ',')
 
   return (
     <div className="flex justify-center bg-gray-50 py-3">
       <div className="struk-wrap bg-white px-3 py-3 text-black text-[12px] leading-[1.35] shadow-sm"
         style={{ width: widthPx + 'px', maxWidth: '100%' }}>
         {s.showLogo && tpl?.logo && tpl.logo !== 'Tanpa Logo' && (
-          <div className="flex justify-center items-center gap-2 mb-1">
-            <svg viewBox="0 0 40 24" className="w-7 h-4">
-              <polygon points="4,20 14,4 20,4 10,20" fill="#000"/>
-              <polygon points="14,20 24,4 30,4 20,20" fill="#000"/>
-            </svg>
-            <span className="font-bold tracking-wider text-[13px]">{tpl.logo.toUpperCase()}</span>
+          <div className="flex justify-center mb-1">
+            <img src="/logo-pertamina.png" alt="Logo" className="h-10 object-contain" />
           </div>
         )}
         {tpl?.header?.filter(Boolean).map((h, i) => (
@@ -35,7 +31,7 @@ export default function StrukPertamina4() {
         ))}
         <div className="text-center font-bold leading-none tracking-tight mb-1"
           style={{ fontFamily: '"Oswald", sans-serif', fontSize: '28px', transform: 'scaleX(0.85)' }}>
-          {spbu.noSpbu}
+          {noSpbuFmt}
         </div>
         <div className="text-center font-bold text-[13px]">{spbu.nama}</div>
         <div className="text-center text-[12px]">{spbu.alamat}</div>

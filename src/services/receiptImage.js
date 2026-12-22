@@ -1,3 +1,14 @@
+// Helper load image
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.onload = () => resolve(img)
+    img.onerror = reject
+    img.src = src
+  })
+}
+
 export async function renderStrukToRaster(state, spbu, produk, waktuStr, total, template) {
   const cols = state.printerSize === 80 ? 48 : 32
   const lineHeight = 22
@@ -5,14 +16,16 @@ export async function renderStrukToRaster(state, spbu, produk, waktuStr, total, 
   const fontSize = state.printerSize === 80 ? 20 : 15
   const fontFamily = '"CorpoMono", monospace'
 
-  const lines = []
+  let logoImg = null
   if (state.showLogo && template?.logo && template.logo !== 'Tanpa Logo') {
-    lines.push({ align: 'center', text: '// ' + template.logo.toUpperCase(), bold: true })
+    try { logoImg = await loadImage('/logo-pertamina.png') } catch (e) { logoImg = null }
   }
+
+  const lines = []
   if (template?.header) {
     template.header.forEach(h => { if (h) lines.push({ align: template.headerAlign.toLowerCase(), text: h }) })
   }
-  lines.push({ align: 'center', text: spbu.noSpbu, tall: true, bold: true })
+  lines.push({ align: 'center', text: spbu.noSpbu.replace(/\./g, ','), tall: true, bold: true })
   lines.push({ align: 'center', text: spbu.nama, bold: true })
   lines.push({ align: 'center', text: spbu.alamat })
 
@@ -55,7 +68,9 @@ export async function renderStrukToRaster(state, spbu, produk, waktuStr, total, 
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
   const width = state.printerSize === 80 ? 576 : 384
-  const height = lines.reduce((h, l) => h + (l.tall ? lineHeight * 2 : lineHeight), padding * 2)
+  const logoH = logoImg ? 50 : 0
+  const logoMb = logoImg ? 8 : 0
+  const height = lines.reduce((h, l) => h + (l.tall ? lineHeight * 2 : lineHeight), padding * 2 + logoH + logoMb)
 
   canvas.width = width
   canvas.height = height
@@ -65,6 +80,13 @@ export async function renderStrukToRaster(state, spbu, produk, waktuStr, total, 
   ctx.textBaseline = 'top'
 
   let y = padding
+  if (logoImg) {
+    const logoW = Math.round(logoImg.width * (logoH / logoImg.height))
+    const x = (width - logoW) / 2
+    ctx.drawImage(logoImg, x, y, logoW, logoH)
+    y += logoH + logoMb
+  }
+
   for (const l of lines) {
     const h = l.tall ? lineHeight * 2 : lineHeight
     const fs = l.tall ? fontSize * 2 : fontSize
