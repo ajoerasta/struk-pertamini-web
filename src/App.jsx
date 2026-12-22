@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react'
 import { useAppStore } from './store/useAppStore'
 import { printer } from './services/printerService'
-import { buildStrukEscPos, cmdInit, cmdAlign, textToBytes, cmdFeed, cmdCut } from './services/escpos'
+import { buildStrukEscPosChunks, cmdInit, cmdAlign, textToBytes, cmdFeed, cmdCut } from './services/escpos'
 import { renderStrukToRaster, buildRasterEscPos } from './services/receiptImage'
-import { runAllTests } from './services/escposTest'
 
 import Splash from './components/Splash'
 import BottomNav from './components/BottomNav'
@@ -75,8 +74,11 @@ export default function App() {
         await printer.write(combined)
         showToast('✅ Struk (gambar) terkirim')
       } else {
-        const data = buildStrukEscPos(state, spbu, produk, waktuStr, total, tpl)
-        await printer.write(data)
+        const chunks = buildStrukEscPosChunks(state, spbu, produk, waktuStr, total, tpl)
+        for (const chunk of chunks) {
+          await printer.write(chunk)
+          await new Promise(r => setTimeout(r, 80))
+        }
         showToast('✅ Struk (text) terkirim')
       }
     } catch (err) {
@@ -96,23 +98,12 @@ export default function App() {
     }
   }
 
-  async function handleTestCommand() {
-    if (!state.printerConnected) { showToast('Sambung printer dulu'); return }
-    try {
-      const spbu = state.getActiveSpbu()
-      await runAllTests(printer, spbu.noSpbu || '13,251,503')
-      showToast('✅ Test kombinasi terkirim')
-    } catch (err) {
-      showToast('❌ ' + err.message, 4000)
-    }
-  }
-
   if (showSplash) return <Splash onDone={() => setShowSplash(false)} />
 
   return (
     <div className="min-h-screen flex flex-col bg-[#eef0f5]">
       <div className="flex-1 overflow-y-auto pb-24">
-        {tab === 'connect' && <ConnectPage onConnect={handleConnect} onDisconnect={handleDisconnect} onTestPrint={handleTestPrint} onTestCommand={handleTestCommand} printerStatus={printerStatus} />}
+        {tab === 'connect' && <ConnectPage onConnect={handleConnect} onDisconnect={handleDisconnect} onTestPrint={handleTestPrint} printerStatus={printerStatus} />}
         {tab === 'template' && <TemplatePage onPreview={() => setTab('preview')} />}
         {tab === 'preview' && <PreviewPage onPrint={handlePrint} printing={printing} />}
         {tab === 'setting' && <SettingPage />}
