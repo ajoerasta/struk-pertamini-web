@@ -3,7 +3,7 @@ import { useAppStore } from './store/useAppStore'
 import { printer } from './services/printerService'
 import { buildStrukEscPosChunks, cmdInit, cmdAlign, textToBytes, cmdFeed, cmdCut } from './services/escpos'
 import { renderStrukToRaster, buildRasterEscPos, renderLogoToBitmap } from './services/receiptImage'
-import { runAllLogoRasterTests } from './services/escposTestLogo'
+import { testRasterBox, testRasterBoxChunked } from './services/escposTestBox'
 
 import Splash from './components/Splash'
 import BottomNav from './components/BottomNav'
@@ -75,17 +75,6 @@ export default function App() {
         await printer.write(combined)
         showToast('✅ Struk (gambar) terkirim')
       } else {
-        const maxWidth = state.printerSize === 80 ? 576 : 384
-        if (state.showLogo && tpl?.logo && tpl.logo !== 'Tanpa Logo') {
-          const logo = await renderLogoToBitmap(maxWidth)
-          if (logo) {
-            const logoBytes = buildRasterEscPos(logo)
-            await printer.write(new Uint8Array(cmdAlign(1)))
-            await new Promise(r => setTimeout(r, 80))
-            await printer.write(logoBytes)
-            await new Promise(r => setTimeout(r, 300))
-          }
-        }
         const chunks = buildStrukEscPosChunks(state, spbu, produk, waktuStr, total, tpl)
         for (const chunk of chunks) {
           await printer.write(chunk)
@@ -110,11 +99,21 @@ export default function App() {
     }
   }
 
-  async function handleTestLogo() {
+  async function handleTestBox() {
     if (!state.printerConnected) { showToast('Sambung printer dulu'); return }
     try {
-      await runAllLogoRasterTests(printer)
-      showToast('✅ Test logo raster terkirim')
+      await testRasterBox(printer)
+      showToast('✅ Test box (17 byte) terkirim')
+    } catch (err) {
+      showToast('❌ ' + err.message, 4000)
+    }
+  }
+
+  async function handleTestBoxChunked() {
+    if (!state.printerConnected) { showToast('Sambung printer dulu'); return }
+    try {
+      await testRasterBoxChunked(printer)
+      showToast('✅ Test box chunked terkirim')
     } catch (err) {
       showToast('❌ ' + err.message, 4000)
     }
@@ -125,7 +124,7 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col bg-[#eef0f5]">
       <div className="flex-1 overflow-y-auto pb-24">
-        {tab === 'connect' && <ConnectPage onConnect={handleConnect} onDisconnect={handleDisconnect} onTestPrint={handleTestPrint} onTestLogo={handleTestLogo} printerStatus={printerStatus} />}
+        {tab === 'connect' && <ConnectPage onConnect={handleConnect} onDisconnect={handleDisconnect} onTestPrint={handleTestPrint} onTestBox={handleTestBox} onTestBoxChunked={handleTestBoxChunked} printerStatus={printerStatus} />}
         {tab === 'template' && <TemplatePage onPreview={() => setTab('preview')} />}
         {tab === 'preview' && <PreviewPage onPrint={handlePrint} printing={printing} />}
         {tab === 'setting' && <SettingPage />}

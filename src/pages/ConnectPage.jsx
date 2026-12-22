@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useAppStore } from '../store/useAppStore'
 import BluetoothPicker from '../components/BluetoothPicker'
 
-export default function ConnectPage({ onConnect, onDisconnect, onTestPrint, onTestLogo, printerStatus }) {
+export default function ConnectPage({ onConnect, onDisconnect, onTestPrint, onTestBox, onTestBoxChunked, printerStatus }) {
   const s = useAppStore()
   const [supported, setSupported] = useState(true)
   const [showPicker, setShowPicker] = useState(false)
@@ -81,8 +81,11 @@ export default function ConnectPage({ onConnect, onDisconnect, onTestPrint, onTe
               <button onClick={onTestPrint} className="flex-1 py-2 rounded-lg bg-gray-200 text-sm">🖨️ Cetak Test</button>
               <button onClick={onDisconnect} className="flex-1 py-2 rounded-lg bg-red-100 text-red-600 text-sm">❌ Putuskan</button>
             </div>
-            <button onClick={onTestLogo} className="w-full py-2 rounded-lg bg-purple-100 text-purple-800 text-sm font-medium">
-              🧪 Test Semua Command Raster Logo
+            <button onClick={onTestBox} className="w-full py-2 rounded-lg bg-blue-100 text-blue-800 text-sm font-medium">
+              ⬛ Test Kotak Hitam 17 byte (Raster)
+            </button>
+            <button onClick={onTestBoxChunked} className="w-full py-2 rounded-lg bg-purple-100 text-purple-800 text-sm font-medium">
+              ⬛ Test Kotak Hitam Chunked (per 5 byte)
             </button>
           </div>
         )}
