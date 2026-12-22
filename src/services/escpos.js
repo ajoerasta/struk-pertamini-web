@@ -7,9 +7,9 @@ export const cmdSize = (w, h) => [GS, 0x21, (w ? 0x10 : 0) | (h ? 0x01 : 0)]
 export const cmdFeed = (n = 1) => [ESC, 0x64, n]
 export const cmdCut = () => [GS, 0x56, 0x00]
 
-// Legacy ESC ! — lebih kompatibel
-export const cmdMode = (fontB, doubleH, doubleW, bold) =>
-  [ESC, 0x21, (fontB ? 0x01 : 0) | (doubleH ? 0x10 : 0) | (doubleW ? 0x20 : 0) | (bold ? 0x08 : 0)]
+// ESC ! mode: bold (0x08) + double height (0x10) + fontB (0x01) + doubleW (0x20)
+export const cmdEscMode = (bold, doubleH, fontB, doubleW) =>
+  [ESC, 0x21, (bold ? 0x08 : 0) | (doubleH ? 0x10 : 0) | (fontB ? 0x01 : 0) | (doubleW ? 0x20 : 0)]
 
 export function buildStrukEscPos(state, spbu, produk, waktuStr, total, template) {
   const bytes = []
@@ -30,10 +30,10 @@ export function buildStrukEscPos(state, spbu, produk, waktuStr, total, template)
     template.header.forEach(h => h && line(h))
   }
 
-  // NOMOR SPBU — pakai ESC ! : Font B + double height → ramping tinggi
-  push(cmdAlign(1), cmdMode(true, true, false, false))
+  // NOMOR SPBU — ESC ! 0x18 (bold + double height)
+  push(cmdAlign(1), cmdEscMode(true, true, false, false))
   line(noSpbu)
-  push(cmdMode(false, false, false, false))
+  push(cmdEscMode(false, false, false, false))
   line(spbu.nama)
   line(spbu.alamat)
 
