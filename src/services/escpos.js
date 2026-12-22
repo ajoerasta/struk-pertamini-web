@@ -7,6 +7,10 @@ export const cmdSize = (w, h) => [GS, 0x21, (w ? 0x10 : 0) | (h ? 0x01 : 0)]
 export const cmdFeed = (n = 1) => [ESC, 0x64, n]
 export const cmdCut = () => [GS, 0x56, 0x00]
 
+// Legacy ESC ! — lebih kompatibel
+export const cmdMode = (fontB, doubleH, doubleW, bold) =>
+  [ESC, 0x21, (fontB ? 0x01 : 0) | (doubleH ? 0x10 : 0) | (doubleW ? 0x20 : 0) | (bold ? 0x08 : 0)]
+
 export function buildStrukEscPos(state, spbu, produk, waktuStr, total, template) {
   const bytes = []
   const push = a => bytes.push(...a)
@@ -14,6 +18,8 @@ export function buildStrukEscPos(state, spbu, produk, waktuStr, total, template)
   const cols = state.printerSize === 80 ? 48 : 32
   const pad = l => (l + ' ').padEnd(12, ' ').slice(0, 12)
   const twoCol = (l, r) => { const gap = Math.max(1, cols - l.length - r.length); line(l + ' '.repeat(gap) + r) }
+
+  const noSpbu = String(spbu.noSpbu || '').replace(/\./g, ',')
 
   push(cmdInit())
   if (state.showLogo && template?.logo && template.logo !== 'Tanpa Logo') {
@@ -24,10 +30,10 @@ export function buildStrukEscPos(state, spbu, produk, waktuStr, total, template)
     template.header.forEach(h => h && line(h))
   }
 
-  // NOMOR SPBU — tinggi doang (ramping)
-  push(cmdAlign(1), cmdSize(0, 1), cmdBold(true))
-  line(spbu.noSpbu)
-  push(cmdSize(0, 0), cmdBold(false))
+  // NOMOR SPBU — pakai ESC ! : Font B + double height → ramping tinggi
+  push(cmdAlign(1), cmdMode(true, true, false, false))
+  line(noSpbu)
+  push(cmdMode(false, false, false, false))
   line(spbu.nama)
   line(spbu.alamat)
 
