@@ -8,10 +8,9 @@ function loadImage(src) {
   })
 }
 
-// Render logo PNG → bitmap (sama seperti sebelumnya)
 export async function renderLogoToBitmap(maxWidth = 384) {
   try {
-    const img = await loadImage('/logo-pertamina.png')
+    const img = await loadImage('./logo-pertamina.png')
     const ratio = img.height / img.width
     const w = Math.min(maxWidth, img.width)
     const h = Math.round(w * ratio)
@@ -46,18 +45,16 @@ export async function renderLogoToBitmap(maxWidth = 384) {
   }
 }
 
-// ===== KUNCI: kirim header & bitmap TERPISAH (seperti app asli) =====
 export function buildRasterSeparate({ bitmap, width, height }) {
   const bytesPerRow = Math.ceil(width / 8)
   const header = new Uint8Array([
-    0x1D, 0x76, 0x30, 0x00,                        // GS v 0 m=0
-    bytesPerRow & 0xFF, (bytesPerRow >> 8) & 0xFF, // pL, pH
-    height & 0xFF, (height >> 8) & 0xFF            // hL, hH
+    0x1D, 0x76, 0x30, 0x00,
+    bytesPerRow & 0xFF, (bytesPerRow >> 8) & 0xFF,
+    height & 0xFF, (height >> 8) & 0xFF
   ])
   return { header, data: bitmap }
 }
 
-// Fallback — 1 paket (untuk mode gambar penuh)
 export function buildRasterEscPos({ bitmap, width, height }) {
   const bytes = []
   bytes.push(0x1D, 0x76, 0x30, 0x00)
