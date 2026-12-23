@@ -3,6 +3,8 @@ import { useAppStore } from '../store/useAppStore'
 import TemplatePicker from '../components/TemplatePicker'
 import TimePickerDialog from '../components/TimePickerDialog'
 
+const PRESET_NOMINAL = [50000, 100000, 200000, 500000]
+
 export default function TemplatePage({ onPreview }) {
   const s = useAppStore()
   const [showPicker, setShowPicker] = useState(false)
@@ -13,6 +15,7 @@ export default function TemplatePage({ onPreview }) {
 
   const dt = new Date(s.waktu)
   const tanggalVal = `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`
+  const cashVal = s.cash === 0 ? '' : s.cash
 
   function randomNoTrans() {
     const n = Math.floor(1000000 + Math.random() * 9000000)
@@ -34,15 +37,20 @@ export default function TemplatePage({ onPreview }) {
   }
 
   function onCashChange(val) {
-    const cash = Number(val) || 0
+    const cash = val === '' ? 0 : Number(val)
     s.setField('cash', cash)
-    if (hargaPerLiter > 0) s.setField('volume', Number((cash / hargaPerLiter).toFixed(3)))
+    if (hargaPerLiter > 0 && cash > 0) s.setField('volume', Number((cash / hargaPerLiter).toFixed(3)))
   }
 
   function onVolumeChange(val) {
-    const volume = Number(val) || 0
+    const volume = val === '' ? 0 : Number(val)
     s.setField('volume', volume)
-    if (hargaPerLiter > 0) s.setField('cash', Math.round(volume * hargaPerLiter))
+    if (hargaPerLiter > 0 && volume > 0) s.setField('cash', Math.round(volume * hargaPerLiter))
+  }
+
+  function setPresetCash(amount) {
+    s.setField('cash', amount)
+    if (hargaPerLiter > 0) s.setField('volume', Number((amount / hargaPerLiter).toFixed(3)))
   }
 
   return (
@@ -70,17 +78,6 @@ export default function TemplatePage({ onPreview }) {
           {String(dt.getHours()).padStart(2,'0')}:{String(dt.getMinutes()).padStart(2,'0')}:{String(dt.getSeconds()).padStart(2,'0')}
         </button>
       </div>
-
-      {/* Ukuran Logo */}
-      {s.showLogo && (
-        <div className="card">
-          <div className="text-xs text-gray-500 mb-1">Ukuran Logo: {s.logoSize || 100}%</div>
-          <input type="range" min="50" max="150" step="5"
-            value={s.logoSize || 100}
-            onChange={(e) => s.setLogoSize(Number(e.target.value))}
-            className="w-full" />
-        </div>
-      )}
 
       <div className="card">
         {[
@@ -127,16 +124,31 @@ export default function TemplatePage({ onPreview }) {
         </div>
       </div>
 
+      {/* Preset Nominal */}
+      <div className="card">
+        <div className="text-xs text-gray-500 mb-2">Pilih Nominal Cepat</div>
+        <div className="grid grid-cols-4 gap-2">
+          {PRESET_NOMINAL.map(amount => (
+            <button key={amount} onClick={() => setPresetCash(amount)}
+              className="py-2 rounded-lg bg-primary/10 text-primary text-xs font-semibold">
+              {amount.toLocaleString('en-US')}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="card space-y-2">
         <div>
           <div className="text-xs text-gray-500 mb-1">Rupiah (Cash)</div>
-          <input type="number" value={s.cash} onChange={(e) => onCashChange(e.target.value)}
+          <input type="number" value={cashVal} placeholder="0"
+            onChange={(e) => onCashChange(e.target.value)}
             className="w-full border border-gray-500 rounded-xl px-3 py-2 text-sm" />
           <div className="text-[10px] text-gray-500 mt-1">Rp {Number(s.cash || 0).toLocaleString('en-US')}</div>
         </div>
         <div>
           <div className="text-xs text-gray-500 mb-1">Liter</div>
-          <input type="number" step="0.001" value={s.volume} onChange={(e) => onVolumeChange(e.target.value)}
+          <input type="number" step="0.001" value={s.volume === 0 ? '' : s.volume} placeholder="0"
+            onChange={(e) => onVolumeChange(e.target.value)}
             className="w-full border border-gray-500 rounded-xl px-3 py-2 text-sm" />
           <div className="text-[10px] text-gray-500 mt-1">
             {Number(s.volume || 0).toFixed(3)} L × Rp {hargaPerLiter.toLocaleString('en-US')}

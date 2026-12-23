@@ -9,11 +9,6 @@ export default function PreviewPage({ onPrint, printing }) {
 
   return (
     <div className="p-4 space-y-4">
-      <div className="bg-orange rounded-2xl p-4 flex items-center gap-3 text-white">
-        <button className="w-8 h-8 rounded-full bg-white/20">✕</button>
-        <div className="font-bold text-lg">{s.format}</div>
-      </div>
-
       {/* Pilih SPBU */}
       <div className="card">
         <div className="text-xs text-gray-500 mb-1">SPBU Aktif</div>
@@ -32,8 +27,6 @@ export default function PreviewPage({ onPrint, printing }) {
       </div>
 
       <div className="card space-y-3">
-        <button className="w-full py-3 rounded-xl bg-orange/15 text-orange font-medium">⚙️ Edit Struk</button>
-
         <div className="flex items-center gap-3">
           <button onClick={() => s.setEditCashChange(!s.editCashChange)}
             className={`relative w-12 h-7 rounded-full transition ${s.editCashChange ? 'bg-primary' : 'bg-gray-300'}`}>
@@ -60,7 +53,6 @@ export default function PreviewPage({ onPrint, printing }) {
         </button>
       </div>
 
-      {/* SPBU Picker Modal */}
       {showSpbuPicker && (
         <div className="fixed inset-0 bg-black/50 z-[200] flex items-end">
           <div className="w-full bg-white rounded-t-2xl max-h-[70vh] overflow-y-auto">
