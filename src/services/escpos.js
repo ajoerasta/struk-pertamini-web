@@ -7,7 +7,6 @@ export const cmdSize = (w, h) => [GS, 0x21, (w ? 0x10 : 0) | (h ? 0x01 : 0)]
 export const cmdFeed = (n = 1) => [ESC, 0x64, n]
 export const cmdCut = () => [GS, 0x56, 0x00]
 
-// Build chunks struk (tanpa logo — logo dikirim terpisah)
 export function buildStrukEscPosChunks(state, spbu, produk, waktuStr, total, template) {
   const chunks = []
   const line = s => [...textToBytes(s), LF]
@@ -19,16 +18,15 @@ export function buildStrukEscPosChunks(state, spbu, produk, waktuStr, total, tem
   }
 
   const noSpbu = String(spbu.noSpbu || '').replace(/,/g, '.')
+  const totalSubsidi = (produk?.subsidi || 0) * (state.volume || 0)
 
   chunks.push(cmdInit())
 
-  // Header
   if (template?.header) {
     chunks.push(cmdAlign(template.headerAlign === 'Kiri' ? 0 : template.headerAlign === 'Kanan' ? 2 : 1))
     template.header.forEach(h => { if (h) chunks.push(line(h)) })
   }
 
-  // Nomor SPBU (GS! 0x01 = tinggi ramping)
   chunks.push(cmdAlign(1))
   chunks.push([GS, 0x21, 0x01])
   chunks.push(line(noSpbu))
@@ -67,7 +65,7 @@ export function buildStrukEscPosChunks(state, spbu, produk, waktuStr, total, tem
 
   if (state.showAkhiran && template?.footer) {
     chunks.push(cmdAlign(template.footerAlign === 'Kiri' ? 0 : template.footerAlign === 'Kanan' ? 2 : 1))
-    template.footer.forEach(f => { if (f) chunks.push(line(f.replace(/\[subsidi\]/g, Number(state.subsidi || 0).toLocaleString('en-US')))) })
+    template.footer.forEach(f => { if (f) chunks.push(line(f.replace(/\[subsidi\]/g, Number(totalSubsidi || state.subsidi || 0).toLocaleString('en-US')))) })
   }
 
   chunks.push(cmdFeed(4))

@@ -1,45 +1,48 @@
 import { useState } from 'react'
 import { useAppStore } from '../store/useAppStore'
 import TemplatePicker from '../components/TemplatePicker'
+import TimePickerDialog from '../components/TimePickerDialog'
 
 export default function TemplatePage({ onPreview }) {
   const s = useAppStore()
   const [showPicker, setShowPicker] = useState(false)
+  const [showTimePicker, setShowTimePicker] = useState(false)
   const activeTpl = s.getActiveTemplate()
   const selectedProduk = s.produkList.find(p => p.id === s.selectedProdukId)
   const hargaPerLiter = selectedProduk?.harga || 0
 
   const dt = new Date(s.waktu)
   const tanggalVal = `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`
-  const jamVal = `${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}:${String(dt.getSeconds()).padStart(2,'0')}`
 
   function randomNoTrans() {
     const n = Math.floor(1000000 + Math.random() * 9000000)
     s.setField('noTrans', String(n))
   }
 
-  function updateWaktu(newDate, newTime) {
+  function updateTanggal(newDate) {
     const [y, m, d] = newDate.split('-').map(Number)
-    const [hh, mm, ss] = (newTime || '00:00:00').split(':').map(Number)
-    const merged = new Date(y, m - 1, d, hh || 0, mm || 0, ss || 0)
+    const current = new Date(s.waktu)
+    const merged = new Date(y, m - 1, d, current.getHours(), current.getMinutes(), current.getSeconds())
     s.setField('waktu', merged.toISOString())
+  }
+
+  function updateJam(hh, mm, ss) {
+    const current = new Date(s.waktu)
+    const merged = new Date(current.getFullYear(), current.getMonth(), current.getDate(), hh, mm, ss)
+    s.setField('waktu', merged.toISOString())
+    setShowTimePicker(false)
   }
 
   function onCashChange(val) {
     const cash = Number(val) || 0
     s.setField('cash', cash)
-    if (hargaPerLiter > 0) {
-      const volume = cash / hargaPerLiter
-      s.setField('volume', Number(volume.toFixed(3)))
-    }
+    if (hargaPerLiter > 0) s.setField('volume', Number((cash / hargaPerLiter).toFixed(3)))
   }
 
   function onVolumeChange(val) {
     const volume = Number(val) || 0
     s.setField('volume', volume)
-    if (hargaPerLiter > 0) {
-      s.setField('cash', Math.round(volume * hargaPerLiter))
-    }
+    if (hargaPerLiter > 0) s.setField('cash', Math.round(volume * hargaPerLiter))
   }
 
   return (
@@ -55,18 +58,29 @@ export default function TemplatePage({ onPreview }) {
         </button>
       </div>
 
-      {/* Tanggal & Jam */}
       <div className="card">
-        <div className="text-xs text-gray-500 mb-1">Tanggal & Waktu</div>
-        <div className="flex gap-2">
-          <input type="date" value={tanggalVal}
-            onChange={(e) => updateWaktu(e.target.value, jamVal)}
-            className="flex-1 border border-gray-400 rounded-xl px-2 py-2 text-sm" />
-          <input type="time" step="1" value={jamVal}
-            onChange={(e) => updateWaktu(tanggalVal, e.target.value)}
-            className="flex-1 border border-gray-400 rounded-xl px-2 py-2 text-sm" />
-        </div>
+        <div className="text-xs text-gray-500 mb-1">Tanggal</div>
+        <input type="date" value={tanggalVal}
+          onChange={(e) => updateTanggal(e.target.value)}
+          className="w-full border border-gray-400 rounded-xl px-3 py-2 text-sm mb-2" />
+
+        <div className="text-xs text-gray-500 mb-1">Jam</div>
+        <button onClick={() => setShowTimePicker(true)}
+          className="w-full border border-gray-400 rounded-xl px-3 py-2 text-sm text-left">
+          {String(dt.getHours()).padStart(2,'0')}:{String(dt.getMinutes()).padStart(2,'0')}:{String(dt.getSeconds()).padStart(2,'0')}
+        </button>
       </div>
+
+      {/* Ukuran Logo */}
+      {s.showLogo && (
+        <div className="card">
+          <div className="text-xs text-gray-500 mb-1">Ukuran Logo: {s.logoSize || 100}%</div>
+          <input type="range" min="50" max="150" step="5"
+            value={s.logoSize || 100}
+            onChange={(e) => s.setLogoSize(Number(e.target.value))}
+            className="w-full" />
+        </div>
+      )}
 
       <div className="card">
         {[
@@ -98,7 +112,6 @@ export default function TemplatePage({ onPreview }) {
         ))}
       </div>
 
-      {/* Jenis Produk */}
       <div className="card">
         <div className="font-bold mb-2">Jenis Produk</div>
         <div className="flex gap-2">
@@ -114,22 +127,19 @@ export default function TemplatePage({ onPreview }) {
         </div>
       </div>
 
-      {/* Rupiah & Liter — auto hitung */}
       <div className="card space-y-2">
         <div>
           <div className="text-xs text-gray-500 mb-1">Rupiah (Cash)</div>
           <input type="number" value={s.cash} onChange={(e) => onCashChange(e.target.value)}
             className="w-full border border-gray-500 rounded-xl px-3 py-2 text-sm" />
-          <div className="text-[10px] text-gray-500 mt-1">
-            Rp {Number(s.cash || 0).toLocaleString('en-US')}
-          </div>
+          <div className="text-[10px] text-gray-500 mt-1">Rp {Number(s.cash || 0).toLocaleString('en-US')}</div>
         </div>
         <div>
           <div className="text-xs text-gray-500 mb-1">Liter</div>
           <input type="number" step="0.001" value={s.volume} onChange={(e) => onVolumeChange(e.target.value)}
             className="w-full border border-gray-500 rounded-xl px-3 py-2 text-sm" />
           <div className="text-[10px] text-gray-500 mt-1">
-            {Number(s.volume || 0).toFixed(3)} L × Rp {hargaPerLiter.toLocaleString('en-US')} = Rp {Math.round((s.volume || 0) * hargaPerLiter).toLocaleString('en-US')}
+            {Number(s.volume || 0).toFixed(3)} L × Rp {hargaPerLiter.toLocaleString('en-US')}
           </div>
         </div>
       </div>
@@ -137,7 +147,15 @@ export default function TemplatePage({ onPreview }) {
       <button onClick={onPreview} className="btn-primary">🖨️ Cetak</button>
 
       {showPicker && <TemplatePicker onClose={() => setShowPicker(false)} />}
+      {showTimePicker && (
+        <TimePickerDialog
+          initialHour={dt.getHours()}
+          initialMinute={dt.getMinutes()}
+          initialSecond={dt.getSeconds()}
+          onCancel={() => setShowTimePicker(false)}
+          onOk={updateJam}
+        />
+      )}
     </div>
   )
 }
-o

@@ -1,16 +1,29 @@
+import { useState } from 'react'
 import { useAppStore } from '../store/useAppStore'
+import { printer } from '../services/printerService'
 
 export default function BluetoothPicker({ onClose }) {
   const s = useAppStore()
+  const [scanning, setScanning] = useState(false)
+  const [error, setError] = useState('')
 
-  // Daftar device dari navigator.bluetooth (udah pernah dipasangin di HP)
-  // Catatan: Web Bluetooth nggak bisa enumerate device otomatis tanpa permission
-  // Kita tampilkan daftar dummy + tombol scan
-  const devices = [
-    { name: 'RPP02N', id: 'rpp1' },
-    { name: 'RPP02N', id: 'rpp2' },
-    { name: 'K12', id: 'k12' },
-  ]
+  async function handleScan() {
+    setScanning(true)
+    setError('')
+    try {
+      const name = await printer.connect()
+      useAppStore.setState({ printerName: name, printerConnected: true })
+      onClose()
+    } catch (err) {
+      if (err.name === 'NotFoundError') {
+        setError('Dibatalkan')
+      } else {
+        setError('Gagal: ' + err.message)
+      }
+    } finally {
+      setScanning(false)
+    }
+  }
 
   return (
     <div className="fixed inset-0 bg-black/50 z-[200] flex items-end">
@@ -19,19 +32,28 @@ export default function BluetoothPicker({ onClose }) {
           <div className="text-2xl font-bold">Pilih Bluetooth</div>
         </div>
 
-        <div className="px-5 py-3 border-b text-gray-600">Perangkat yg terpasang</div>
+        <div className="px-5 py-3 border-b text-gray-600">Perangkat yang terpasang</div>
 
-        {devices.map(d => (
-          <button key={d.id}
-            onClick={() => { s.setPrinter(d.name, true); onClose() }}
-            className="w-full flex justify-between items-center px-5 py-4 border-b">
-            <span>{d.name}</span>
-            <span className="text-gray-400">›</span>
+        {s.printerName && (
+          <div className="px-5 py-4 border-b flex justify-between items-center">
+            <span>{s.printerName}</span>
+            <span className="text-xs text-green-600">✅ Tersambung</span>
+          </div>
+        )}
+
+        {error && (
+          <div className="px-5 py-3 text-red-600 text-sm">{error}</div>
+        )}
+
+        <div className="p-4 space-y-2">
+          <button onClick={handleScan} disabled={scanning}
+            className="w-full py-3 rounded-xl bg-primary text-white font-medium disabled:opacity-50">
+            {scanning ? '🔍 Mencari printer...' : '🔗 Scan Printer Baru'}
           </button>
-        ))}
-
-        <div className="p-4 flex justify-end">
-          <button onClick={onClose} className="text-[#3b55d9] font-bold px-4 py-2">BATAL</button>
+          <button onClick={onClose}
+            className="w-full py-3 rounded-xl bg-gray-100 text-gray-700 font-medium">
+            BATAL
+          </button>
         </div>
       </div>
     </div>

@@ -14,8 +14,10 @@ export default function StrukPertamina4() {
   const total = (produk?.harga || 0) * s.volume
   const widthPx = s.printerSize === 80 ? 400 : 300
   const Hr = () => <div className="border-t border-dashed border-black my-1 w-full" />
-  const subsidiText = (str) => str.replace(/\[subsidi\]/g, Number(s.subsidi || 0).toLocaleString('en-US'))
+  const totalSubsidi = (produk?.subsidi || 0) * (s.volume || 0)
+  const subsidiText = (str) => str.replace(/\[subsidi\]/g, Number(totalSubsidi || s.subsidi || 0).toLocaleString('en-US'))
   const noSpbuFmt = String(spbu.noSpbu || '').replace(/,/g, '.')
+  const logoH = Math.round(40 * ((s.logoSize || 100) / 100))
 
   return (
     <div className="flex justify-center bg-gray-50 py-3">
@@ -23,7 +25,7 @@ export default function StrukPertamina4() {
         style={{ width: widthPx + 'px', maxWidth: '100%' }}>
         {s.showLogo && tpl?.logo && tpl.logo !== 'Tanpa Logo' && (
           <div className="flex justify-center mb-1">
-            <img src="./logo-pertamina.png" alt="Logo" className="h-10 object-contain" />
+            <img src="./logo-pertamina.png" alt="Logo" className="object-contain" style={{ height: logoH + 'px' }} />
           </div>
         )}
         {tpl?.header?.filter(Boolean).map((h, i) => (
