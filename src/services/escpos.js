@@ -65,7 +65,7 @@ export function buildStrukEscPosChunks(state, spbu, produk, waktuStr, total, tem
 
   if (state.showAkhiran && template?.footer) {
     chunks.push(cmdAlign(template.footerAlign === 'Kiri' ? 0 : template.footerAlign === 'Kanan' ? 2 : 1))
-    template.footer.forEach(f => { if (f) chunks.push(line(f.replace(/\[subsidi\]/g, Number(totalSubsidi || state.subsidi || 0).toLocaleString('en-US')))) })
+    template.footer.forEach(f => { if (f) chunks.push(line(f.replace(/\[subsidi\]/g, Number(totalSubsidi).toLocaleString('en-US')))) })
   }
 
   chunks.push(cmdFeed(4))

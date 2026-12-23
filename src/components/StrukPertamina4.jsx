@@ -15,7 +15,7 @@ export default function StrukPertamina4() {
   const widthPx = s.printerSize === 80 ? 400 : 300
   const Hr = () => <div className="border-t border-dashed border-black my-1 w-full" />
   const totalSubsidi = (produk?.subsidi || 0) * (s.volume || 0)
-  const subsidiText = (str) => str.replace(/\[subsidi\]/g, Number(totalSubsidi || s.subsidi || 0).toLocaleString('en-US'))
+  const subsidiText = (str) => str.replace(/\[subsidi\]/g, Number(totalSubsidi).toLocaleString('en-US'))
   const noSpbuFmt = String(spbu.noSpbu || '').replace(/,/g, '.')
   const logoH = Math.round(40 * ((s.logoSize || 100) / 100))
 
