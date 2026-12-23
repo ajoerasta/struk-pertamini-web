@@ -32,6 +32,82 @@ export default function SettingPage() {
     setSEdit(item.id)
   }
 
+  // ===== BACKUP =====
+  function buildBackupData() {
+    return {
+      version: 1,
+      appName: 'StrukPertamini',
+      exportedAt: new Date().toISOString(),
+      spbuList: s.spbuList,
+      activeSpbuId: s.activeSpbuId,
+      produkList: s.produkList,
+      templates: s.templates,
+      activeTemplateId: s.activeTemplateId,
+      history: s.history || [],
+    }
+  }
+
+  function makeFilename() {
+    const d = new Date()
+    const pad = (n) => String(n).padStart(2, '0')
+    return `struk-pertamini-backup-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json`
+  }
+
+  function handleExport() {
+    const data = buildBackupData()
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = makeFilename()
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  async function handleShare() {
+    const data = buildBackupData()
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+    const file = new File([blob], makeFilename(), { type: 'application/json' })
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: 'Backup Struk Pertamini', text: 'Backup data' })
+      } catch (err) {
+        if (err.name !== 'AbortError') alert('Share gagal: ' + err.message)
+      }
+    } else {
+      alert('Browser nggak support Share file. Pakai Export aja.')
+    }
+  }
+
+  function handleImport(e) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = (ev) => {
+      try {
+        const data = JSON.parse(ev.target.result)
+        if (!confirm('Restore data? Data sekarang akan diganti.')) return
+        useAppStore.setState({
+          spbuList: data.spbuList || s.spbuList,
+          activeSpbuId: data.activeSpbuId || s.activeSpbuId,
+          produkList: data.produkList || s.produkList,
+          templates: data.templates || s.templates,
+          activeTemplateId: data.activeTemplateId || s.activeTemplateId,
+          history: data.history || [],
+        })
+        alert('✅ Restore sukses!\n' +
+          (data.spbuList?.length || 0) + ' SPBU, ' +
+          (data.produkList?.length || 0) + ' produk, ' +
+          (data.templates?.length || 0) + ' template, ' +
+          (data.history?.length || 0) + ' history')
+      } catch (err) {
+        alert('❌ File tidak valid: ' + err.message)
+      }
+    }
+    reader.readAsText(file)
+    e.target.value = ''
+  }
+
   return (
     <div className="p-4 space-y-4">
       <div className="bg-primary text-white rounded-2xl p-4">
@@ -39,10 +115,11 @@ export default function SettingPage() {
         <div className="font-bold text-lg">Setting</div>
       </div>
 
-      <div className="flex gap-2">
-        <button onClick={() => setTab('produk')} className={`flex-1 py-2 rounded-lg text-sm font-medium ${tab === 'produk' ? 'bg-primary text-white' : 'bg-white text-gray-700'}`}>Produk</button>
-        <button onClick={() => setTab('spbu')} className={`flex-1 py-2 rounded-lg text-sm font-medium ${tab === 'spbu' ? 'bg-primary text-white' : 'bg-white text-gray-700'}`}>SPBU</button>
-        <button onClick={() => setTab('logo')} className={`flex-1 py-2 rounded-lg text-sm font-medium ${tab === 'logo' ? 'bg-primary text-white' : 'bg-white text-gray-700'}`}>Logo</button>
+      <div className="flex gap-2 overflow-x-auto">
+        <button onClick={() => setTab('produk')} className={`flex-1 min-w-[80px] py-2 rounded-lg text-sm font-medium ${tab === 'produk' ? 'bg-primary text-white' : 'bg-white text-gray-700'}`}>Produk</button>
+        <button onClick={() => setTab('spbu')} className={`flex-1 min-w-[80px] py-2 rounded-lg text-sm font-medium ${tab === 'spbu' ? 'bg-primary text-white' : 'bg-white text-gray-700'}`}>SPBU</button>
+        <button onClick={() => setTab('logo')} className={`flex-1 min-w-[80px] py-2 rounded-lg text-sm font-medium ${tab === 'logo' ? 'bg-primary text-white' : 'bg-white text-gray-700'}`}>Logo</button>
+        <button onClick={() => setTab('backup')} className={`flex-1 min-w-[80px] py-2 rounded-lg text-sm font-medium ${tab === 'backup' ? 'bg-primary text-white' : 'bg-white text-gray-700'}`}>Backup</button>
       </div>
 
       {tab === 'produk' && (
@@ -63,13 +140,11 @@ export default function SettingPage() {
           <div className="space-y-2">
             {s.produkList.map(p => (
               <div key={p.id} className="card">
-                <div className="flex justify-between items-center mb-2">
-                  <div className="flex-1">
-                    <div className="font-bold text-sm">{p.nama}</div>
-                    <div className="text-xs text-gray-500">
-                      Rp {p.harga.toLocaleString('en-US')}/L
-                      {p.subsidi > 0 && ` · Subsidi Rp ${p.subsidi.toLocaleString('en-US')}`}
-                    </div>
+                <div className="flex-1 mb-2">
+                  <div className="font-bold text-sm">{p.nama}</div>
+                  <div className="text-xs text-gray-500">
+                    Rp {p.harga.toLocaleString('en-US')}/L
+                    {p.subsidi > 0 && ` · Subsidi Rp ${p.subsidi.toLocaleString('en-US')}`}
                   </div>
                 </div>
                 <div className="flex gap-2">
@@ -162,6 +237,46 @@ export default function SettingPage() {
                 className="w-full" />
             </div>
           )}
+        </div>
+      )}
+
+      {tab === 'backup' && (
+        <div className="space-y-3">
+          <div className="card">
+            <div className="font-bold mb-2">📤 Export / Backup</div>
+            <div className="text-xs text-gray-500 mb-3">
+              Simpan SPBU, Produk, Template, dan History ke file JSON. File masuk folder <b>Downloads</b>.
+            </div>
+            <button onClick={handleExport}
+              className="w-full py-3 rounded-xl bg-green-600 text-white font-bold mb-2">
+              ⬇️ Export ke Downloads
+            </button>
+            <button onClick={handleShare}
+              className="w-full py-3 rounded-xl bg-blue-500 text-white font-bold">
+              📤 Share / Simpan ke Folder
+            </button>
+          </div>
+
+          <div className="card">
+            <div className="font-bold mb-2">📥 Restore</div>
+            <div className="text-xs text-gray-500 mb-3">
+              Pilih file JSON backup untuk restore semua data. Data sekarang akan diganti.
+            </div>
+            <label className="block">
+              <input type="file" accept=".json,application/json" onChange={handleImport}
+                className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-white" />
+            </label>
+          </div>
+
+          <div className="card">
+            <div className="font-bold mb-2">📊 Info Data</div>
+            <div className="text-sm space-y-1">
+              <div>SPBU: <b>{s.spbuList.length}</b></div>
+              <div>Produk: <b>{s.produkList.length}</b></div>
+              <div>Template: <b>{s.templates.length}</b></div>
+              <div>History: <b>{s.history?.length || 0}</b></div>
+            </div>
+          </div>
         </div>
       )}
     </div>
