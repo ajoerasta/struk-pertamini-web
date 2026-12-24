@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useAppStore } from './store/useAppStore'
 import { printer } from './services/printerService'
 import { buildStrukEscPosChunks, cmdInit, cmdAlign, textToBytes, cmdFeed, cmdCut } from './services/escpos'
@@ -16,6 +16,8 @@ import HistoryPage from './pages/HistoryPage'
 
 const delay = (ms) => new Promise(r => setTimeout(r, ms))
 
+const TABS = ['connect', 'template', 'preview', 'history', 'setting']
+
 export default function App() {
   const [showSplash, setShowSplash] = useState(true)
   const [tab, setTab] = useState('connect')
@@ -24,6 +26,32 @@ export default function App() {
   const [toast, setToast] = useState(null)
 
   const state = useAppStore()
+  const touchStartX = useRef(null)
+  const touchStartY = useRef(null)
+  const touchEndX = useRef(null)
+  const touchEndY = useRef(null)
+
+  // ===== DARK MODE AUTO =====
+  useEffect(() => {
+    const applyTheme = () => {
+      const darkMode = state.darkMode
+      let isDark = false
+      if (darkMode === 'dark') isDark = true
+      else if (darkMode === 'light') isDark = false
+      else {
+        // auto
+        isDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+      }
+      if (isDark) document.documentElement.classList.add('dark')
+      else document.documentElement.classList.remove('dark')
+    }
+    applyTheme()
+
+    const mq = window.matchMedia('(prefers-color-scheme: dark)')
+    const handler = () => { if (state.darkMode === 'auto') applyTheme() }
+    mq.addEventListener('change', handler)
+    return () => mq.removeEventListener('change', handler)
+  }, [state.darkMode])
 
   useEffect(() => {
     printer.onStatus = (st) => {
@@ -35,6 +63,35 @@ export default function App() {
   function showToast(msg, ms = 2500) {
     setToast(msg)
     setTimeout(() => setToast(null), ms)
+  }
+
+  // ===== SWIPE HANDLERS =====
+  function onTouchStart(e) {
+    touchStartX.current = e.touches[0].clientX
+    touchStartY.current = e.touches[0].clientY
+  }
+
+  function onTouchEnd(e) {
+    if (touchStartX.current === null) return
+    touchEndX.current = e.changedTouches[0].clientX
+    touchEndY.current = e.changedTouches[0].clientY
+
+    const dx = touchEndX.current - touchStartX.current
+    const dy = touchEndY.current - touchStartY.current
+
+    // Swipe horizontal minimal 60px, dan lebih horizontal daripada vertikal
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      const idx = TABS.indexOf(tab)
+      if (dx < 0 && idx < TABS.length - 1) {
+        // Swipe kiri → tab berikutnya
+        setTab(TABS[idx + 1])
+      } else if (dx > 0 && idx > 0) {
+        // Swipe kanan → tab sebelumnya
+        setTab(TABS[idx - 1])
+      }
+    }
+    touchStartX.current = null
+    touchStartY.current = null
   }
 
   async function handleConnect() {
@@ -90,21 +147,14 @@ export default function App() {
         await delay(80)
       }
 
-      // Save to history
       useAppStore.getState().addHistory({
         data: {
-          spbuNama: spbu.nama,
-          spbuId: spbu.id,
-          noTrans: state.noTrans,
-          waktu: state.waktu,
-          shift: state.shift,
-          pulau: state.pulau,
-          volume: state.volume,
-          operator: state.operator,
-          noPlat: state.noPlat,
-          odo: state.odo,
-          cash: state.cash,
-          change: state.change,
+          spbuNama: spbu.nama, spbuId: spbu.id,
+          noTrans: state.noTrans, waktu: state.waktu,
+          shift: state.shift, pulau: state.pulau,
+          volume: state.volume, operator: state.operator,
+          noPlat: state.noPlat, odo: state.odo,
+          cash: state.cash, change: state.change,
           selectedProdukId: state.selectedProdukId,
           produkNama: produk?.nama || '',
           produkHarga: produk?.harga || 0,
@@ -180,7 +230,9 @@ export default function App() {
   if (showSplash) return <Splash onDone={() => setShowSplash(false)} />
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#eef0f5]">
+    <div className="min-h-screen flex flex-col bg-[var(--bg-app)] text-[var(--text-main)]"
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}>
       <div className="flex-1 overflow-y-auto pb-24">
         {tab === 'connect' && <ConnectPage onConnect={handleConnect} onDisconnect={handleDisconnect} onTestPrint={handleTestPrint} printerStatus={printerStatus} />}
         {tab === 'template' && <TemplatePage onPreview={() => setTab('preview')} />}
