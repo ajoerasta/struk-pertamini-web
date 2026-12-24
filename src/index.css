@@ -9,36 +9,93 @@
   font-display: swap;
 }
 
+/* ===== DARK MODE VARIABLES ===== */
+:root {
+  --bg-app: #eef0f5;
+  --bg-card: #ffffff;
+  --text-main: #111111;
+  --text-muted: #6b7280;
+  --border-color: #d1d5db;
+}
+
+.dark {
+  --bg-app: #0a0f14;
+  --bg-card: #1a2332;
+  --text-main: #e5e7eb;
+  --text-muted: #9ca3af;
+  --border-color: #374151;
+}
+
 body {
-  background: #eef0f5;
-  color: #111;
+  background: var(--bg-app);
+  color: var(--text-main);
   font-family: 'Patrick Hand', cursive;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
 
+/* ===== CARD & BUTTON ===== */
 .card {
-  background: #fff;
+  background: var(--bg-card);
   border-radius: 16px;
   padding: 16px;
   box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  transition: background-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.dark .card {
+  box-shadow: 0 2px 8px rgba(0,0,0,0.4);
 }
 
 .btn-primary {
   width: 100%;
   padding: 14px;
   border-radius: 16px;
-  background: #5B3E96;
+  background: #2DD4BF;
   color: #fff;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  box-shadow: 0 4px 12px rgba(91,62,150,.35);
+  box-shadow: 0 4px 12px rgba(45,212,191,.35);
+  transition: all 0.15s ease;
 }
+
+.btn-primary:active {
+  transform: scale(0.97);
+  box-shadow: 0 2px 8px rgba(45,212,191,.35);
+}
+
+/* ===== SUBTLE BUTTON EFFECT ===== */
+button {
+  transition: all 0.15s ease;
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+/* ===== DARK MODE: TEXT & BORDER UTILS ===== */
+.dark .text-gray-500 { color: #9ca3af; }
+.dark .text-gray-700 { color: #d1d5db; }
+.dark .text-gray-900 { color: #f3f4f6; }
+.dark .border-gray-300 { border-color: #374151; }
+.dark .border-gray-400 { border-color: #4b5563; }
+.dark .border-gray-500 { border-color: #6b7280; }
+.dark .bg-gray-100 { background-color: #1f2937; }
+.dark .bg-gray-200 { background-color: #374151; }
+.dark .bg-white { background-color: #1a2332; }
+.dark .bg-gray-50 { background-color: #0f172a; }
 
 .struk-wrap {
   font-family: "CorpoMono", "Share Tech Mono", "Courier New", monospace;
+}
+
+/* ===== STRUK: JANGAN DI-DARK ===== */
+.dark .struk-wrap {
+  background: #ffffff !important;
+  color: #000000 !important;
 }

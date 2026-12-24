@@ -1,12 +1,13 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
+  darkMode: 'class',
   theme: {
     extend: {
       colors: {
-        primary: '#5B3E96',
-        primaryDark: '#4c1d95',
-        neon: '#a855f7',
+        primary: '#2DD4BF',
+        primaryDark: '#14B8A6',
+        neon: '#5EEAD4',
         navy: '#0A1F44',
         orange: '#F26A1B',
         green: '#16a34a',
