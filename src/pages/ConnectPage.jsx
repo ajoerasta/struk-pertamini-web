@@ -9,10 +9,10 @@ export default function ConnectPage({ onConnect, onDisconnect, onTestPrint, prin
   useEffect(() => { setSupported('bluetooth' in navigator) }, [])
 
   return (
-    <div className="p-4 space-y-4 min-h-screen flex flex-col">
-      {/* Logo Nozel di tengah atas */}
-      <div className="flex justify-center pt-6 pb-2">
-        <img src="./logo-nozel.png" alt="Struk Pertamini" className="w-32 h-32 object-contain" />
+    <div className="p-4 space-y-4">
+      {/* Logo Nozel — kecilin */}
+      <div className="flex justify-center pt-4 pb-2">
+        <img src="./logo-nozel.png" alt="Struk Pertamini" className="w-16 h-16 object-contain" />
       </div>
 
       {!supported && (
@@ -21,7 +21,6 @@ export default function ConnectPage({ onConnect, onDisconnect, onTestPrint, prin
         </div>
       )}
 
-      {/* Status printer */}
       <div className="card text-center">
         <div className="text-xs text-[var(--text-muted)]">Printer Status</div>
         <div className="font-bold text-lg">
@@ -79,15 +78,15 @@ export default function ConnectPage({ onConnect, onDisconnect, onTestPrint, prin
         )}
       </div>
 
-      {/* Kredit */}
-      <div className="mt-auto pt-6 pb-2 text-center">
-        <div className="text-xs text-[var(--text-muted)] mb-1">Powered by</div>
-        <div className="flex items-center justify-center gap-2">
-          <span className="font-bold text-sm text-primary">QB Apps</span>
-          <span className="text-xs text-[var(--text-muted)]">×</span>
-          <img src="./logo-deepseek.png" alt="DeepSeek" className="w-6 h-6 object-contain" />
-          <span className="text-xs text-[var(--text-muted)]">DeepSeek</span>
+      {/* Kredit — jelas, di bawah card, mb-4 biar nggak ketutup nav */}
+      <div className="pt-4 pb-4 text-center">
+        <div className="flex items-center justify-center gap-2 mb-1">
+          <span className="font-bold text-base text-primary">QB Apps</span>
+          <span className="text-base text-[var(--text-muted)]">×</span>
+          <img src="./logo-deepseek.png" alt="DeepSeek" className="w-5 h-5 object-contain" />
+          <span className="font-bold text-base text-primary">DeepSeek</span>
         </div>
+        <div className="text-xs text-[var(--text-muted)]">Powered by AI</div>
       </div>
 
       {showPicker && <BluetoothPicker onClose={() => setShowPicker(false)} />}

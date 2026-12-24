@@ -9,7 +9,6 @@
   font-display: swap;
 }
 
-/* ===== DARK MODE VARIABLES ===== */
 :root {
   --bg-app: #eef0f5;
   --bg-card: #ffffff;
@@ -32,9 +31,22 @@ body {
   font-family: 'Patrick Hand', cursive;
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.3s ease, color 0.3s ease;
+  /* Font lebih nyaman */
+  font-size: 17px;
+  letter-spacing: 0.3px;
 }
 
 .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+
+/* ===== TEXT SIZE BOOST ===== */
+.text-xs { font-size: 14px !important; }
+.text-sm { font-size: 16px !important; }
+.text-base { font-size: 18px !important; }
+.text-lg { font-size: 20px !important; }
+.text-xl { font-size: 22px !important; }
+.text-2xl { font-size: 26px !important; }
+.text-3xl { font-size: 30px !important; }
+.text-\[10px\] { font-size: 12px !important; }
 
 /* ===== CARD & BUTTON ===== */
 .card {
@@ -69,16 +81,16 @@ body {
   box-shadow: 0 2px 8px rgba(45,212,191,.35);
 }
 
-/* ===== SUBTLE BUTTON EFFECT ===== */
 button {
   transition: all 0.15s ease;
+  font-family: 'Patrick Hand', cursive;
 }
 
 button:active {
   transform: scale(0.97);
 }
 
-/* ===== DARK MODE: TEXT & BORDER UTILS ===== */
+/* ===== DARK MODE ===== */
 .dark .text-gray-500 { color: #9ca3af; }
 .dark .text-gray-700 { color: #d1d5db; }
 .dark .text-gray-900 { color: #f3f4f6; }
@@ -94,19 +106,16 @@ button:active {
   font-family: "CorpoMono", "Share Tech Mono", "Courier New", monospace;
 }
 
-/* ===== STRUK: JANGAN DI-DARK ===== */
 .dark .struk-wrap {
   background: #ffffff !important;
   color: #000000 !important;
 }
 
-/* ===== DISABLE CASH/CHANGE ===== */
 .cash-change-disabled {
   opacity: 0.4;
   pointer-events: none;
 }
 
-/* ===== SMOOTH ANIMATIONS ===== */
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
