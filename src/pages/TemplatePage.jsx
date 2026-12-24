@@ -58,25 +58,31 @@ export default function TemplatePage({ onPreview }) {
       <div className="rounded-2xl p-4 flex justify-between items-center text-white bg-primary">
         <div>
           <div className="text-xs opacity-80">Format Struk</div>
-          <div className="font-bold text-lg">{activeTpl?.nama || 'Pilih Template'}</div>
+          <div className="font-bold text-lg">{s.format || 'Format Pertamina Baru'}</div>
         </div>
         <button onClick={() => setShowPicker(true)}
           className="bg-primaryDark text-white rounded-lg px-3 py-1 text-sm">
-          {activeTpl?.nama || 'Pilih'} ▾
+          {s.format?.replace('Format ', '') || 'Pilih'} ▾
         </button>
       </div>
 
+      {/* Tanggal & Jam 1 baris */}
       <div className="card">
-        <div className="text-xs text-gray-500 mb-1">Tanggal</div>
-        <input type="date" value={tanggalVal}
-          onChange={(e) => updateTanggal(e.target.value)}
-          className="w-full border border-gray-400 rounded-xl px-3 py-2 text-sm mb-2" />
-
-        <div className="text-xs text-gray-500 mb-1">Jam</div>
-        <button onClick={() => setShowTimePicker(true)}
-          className="w-full border border-gray-400 rounded-xl px-3 py-2 text-sm text-left">
-          {String(dt.getHours()).padStart(2,'0')}:{String(dt.getMinutes()).padStart(2,'0')}:{String(dt.getSeconds()).padStart(2,'0')}
-        </button>
+        <div className="flex gap-2 items-end">
+          <div className="flex-1">
+            <div className="text-[10px] text-[var(--text-muted)] mb-1">Tanggal</div>
+            <input type="date" value={tanggalVal}
+              onChange={(e) => updateTanggal(e.target.value)}
+              className="w-full border border-[var(--border-color)] rounded-xl px-2 py-2 text-sm bg-[var(--bg-card)]" />
+          </div>
+          <div className="w-28">
+            <div className="text-[10px] text-[var(--text-muted)] mb-1">Jam</div>
+            <button onClick={() => setShowTimePicker(true)}
+              className="w-full border border-[var(--border-color)] rounded-xl px-2 py-2 text-sm text-left bg-[var(--bg-card)]">
+              {String(dt.getHours()).padStart(2,'0')}:{String(dt.getMinutes()).padStart(2,'0')}
+            </button>
+          </div>
+        </div>
       </div>
 
       <div className="card">
@@ -97,7 +103,7 @@ export default function TemplatePage({ onPreview }) {
               <div className="flex-1 text-sm font-medium">{f.label}</div>
               <input type="text" placeholder={f.ph} value={s[f.k] || ''}
                 onChange={(e) => s.setField(f.k, f.uppercase ? e.target.value.toUpperCase() : e.target.value)}
-                className="w-32 border border-gray-500 rounded-xl px-3 py-2 text-sm" />
+                className="w-32 border border-[var(--border-color)] rounded-xl px-3 py-2 text-sm bg-[var(--bg-card)]" />
             </div>
             {f.random && (
               <button onClick={randomNoTrans}
@@ -113,20 +119,19 @@ export default function TemplatePage({ onPreview }) {
         <div className="font-bold mb-2">Jenis Produk</div>
         <div className="flex gap-2">
           <select value={s.selectedProdukId || ''} onChange={(e) => s.setSelectedProduk(e.target.value || null)}
-            className="flex-1 border border-gray-500 rounded-xl px-3 py-2 text-sm">
+            className="flex-1 border border-[var(--border-color)] rounded-xl px-3 py-2 text-sm bg-[var(--bg-card)]">
             <option value="">Pilih</option>
             {s.produkList.map(p => <option key={p.id} value={p.id}>{p.nama}</option>)}
           </select>
-          <div className="w-28 border border-gray-500 rounded-xl px-3 py-2 text-right">
-            <div className="text-[10px] text-gray-500">Harga</div>
+          <div className="w-28 border border-[var(--border-color)] rounded-xl px-3 py-2 text-right bg-[var(--bg-card)]">
+            <div className="text-[10px] text-[var(--text-muted)]">Harga</div>
             <div className="text-xs">{selectedProduk ? `Rp ${selectedProduk.harga.toLocaleString('en-US')}` : '-/liter'}</div>
           </div>
         </div>
       </div>
 
-      {/* Preset Nominal */}
       <div className="card">
-        <div className="text-xs text-gray-500 mb-2">Pilih Nominal Cepat</div>
+        <div className="text-xs text-[var(--text-muted)] mb-2">Pilih Nominal Cepat</div>
         <div className="grid grid-cols-4 gap-2">
           {PRESET_NOMINAL.map(amount => (
             <button key={amount} onClick={() => setPresetCash(amount)}
@@ -139,18 +144,18 @@ export default function TemplatePage({ onPreview }) {
 
       <div className="card space-y-2">
         <div>
-          <div className="text-xs text-gray-500 mb-1">Rupiah (Cash)</div>
+          <div className="text-xs text-[var(--text-muted)] mb-1">Rupiah (Cash)</div>
           <input type="number" value={cashVal} placeholder="0"
             onChange={(e) => onCashChange(e.target.value)}
-            className="w-full border border-gray-500 rounded-xl px-3 py-2 text-sm" />
-          <div className="text-[10px] text-gray-500 mt-1">Rp {Number(s.cash || 0).toLocaleString('en-US')}</div>
+            className="w-full border border-[var(--border-color)] rounded-xl px-3 py-2 text-sm bg-[var(--bg-card)]" />
+          <div className="text-[10px] text-[var(--text-muted)] mt-1">Rp {Number(s.cash || 0).toLocaleString('en-US')}</div>
         </div>
         <div>
-          <div className="text-xs text-gray-500 mb-1">Liter</div>
+          <div className="text-xs text-[var(--text-muted)] mb-1">Liter</div>
           <input type="number" step="0.001" value={s.volume === 0 ? '' : s.volume} placeholder="0"
             onChange={(e) => onVolumeChange(e.target.value)}
-            className="w-full border border-gray-500 rounded-xl px-3 py-2 text-sm" />
-          <div className="text-[10px] text-gray-500 mt-1">
+            className="w-full border border-[var(--border-color)] rounded-xl px-3 py-2 text-sm bg-[var(--bg-card)]" />
+          <div className="text-[10px] text-[var(--text-muted)] mt-1">
             {Number(s.volume || 0).toFixed(3)} L × Rp {hargaPerLiter.toLocaleString('en-US')}
           </div>
         </div>
