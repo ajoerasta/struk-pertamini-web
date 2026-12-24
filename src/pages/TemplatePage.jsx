@@ -1,15 +1,12 @@
 import { useState } from 'react'
 import { useAppStore } from '../store/useAppStore'
-import TemplatePicker from '../components/TemplatePicker'
 import TimePickerDialog from '../components/TimePickerDialog'
 
 const PRESET_NOMINAL = [50000, 100000, 200000, 500000]
 
 export default function TemplatePage({ onPreview }) {
   const s = useAppStore()
-  const [showPicker, setShowPicker] = useState(false)
   const [showTimePicker, setShowTimePicker] = useState(false)
-  const activeTpl = s.getActiveTemplate()
   const selectedProduk = s.produkList.find(p => p.id === s.selectedProdukId)
   const hargaPerLiter = selectedProduk?.harga || 0
 
@@ -55,24 +52,16 @@ export default function TemplatePage({ onPreview }) {
 
   return (
     <div className="p-4 space-y-4">
-      <div className="rounded-2xl p-4 flex justify-between items-center text-white bg-primary">
-        <div>
-          <div className="text-xs opacity-80">Format Struk</div>
-          <div className="font-bold text-lg">{s.format || 'Format Pertamina Baru'}</div>
-        </div>
-        <button onClick={() => setShowPicker(true)}
-          className="bg-primaryDark text-white rounded-lg px-3 py-1 text-sm">
-          {s.format?.replace('Format ', '') || 'Pilih'} ▾
-        </button>
+      <div className="rounded-2xl p-4 text-white bg-primary">
+        <div className="text-xs opacity-80">Format Struk</div>
+        <div className="font-bold text-lg">{s.format || 'Format Pertamina Baru'}</div>
       </div>
 
-      {/* Tanggal & Jam 1 baris */}
       <div className="card">
         <div className="flex gap-2 items-end">
           <div className="flex-1">
             <div className="text-[10px] text-[var(--text-muted)] mb-1">Tanggal</div>
-            <input type="date" value={tanggalVal}
-              onChange={(e) => updateTanggal(e.target.value)}
+            <input type="date" value={tanggalVal} onChange={(e) => updateTanggal(e.target.value)}
               className="w-full border border-[var(--border-color)] rounded-xl px-2 py-2 text-sm bg-[var(--bg-card)]" />
           </div>
           <div className="w-28">
@@ -145,15 +134,13 @@ export default function TemplatePage({ onPreview }) {
       <div className="card space-y-2">
         <div>
           <div className="text-xs text-[var(--text-muted)] mb-1">Rupiah (Cash)</div>
-          <input type="number" value={cashVal} placeholder="0"
-            onChange={(e) => onCashChange(e.target.value)}
+          <input type="number" value={cashVal} placeholder="0" onChange={(e) => onCashChange(e.target.value)}
             className="w-full border border-[var(--border-color)] rounded-xl px-3 py-2 text-sm bg-[var(--bg-card)]" />
           <div className="text-[10px] text-[var(--text-muted)] mt-1">Rp {Number(s.cash || 0).toLocaleString('en-US')}</div>
         </div>
         <div>
           <div className="text-xs text-[var(--text-muted)] mb-1">Liter</div>
-          <input type="number" step="0.001" value={s.volume === 0 ? '' : s.volume} placeholder="0"
-            onChange={(e) => onVolumeChange(e.target.value)}
+          <input type="number" step="0.001" value={s.volume === 0 ? '' : s.volume} placeholder="0" onChange={(e) => onVolumeChange(e.target.value)}
             className="w-full border border-[var(--border-color)] rounded-xl px-3 py-2 text-sm bg-[var(--bg-card)]" />
           <div className="text-[10px] text-[var(--text-muted)] mt-1">
             {Number(s.volume || 0).toFixed(3)} L × Rp {hargaPerLiter.toLocaleString('en-US')}
@@ -163,7 +150,6 @@ export default function TemplatePage({ onPreview }) {
 
       <button onClick={onPreview} className="btn-primary">🖨️ Cetak</button>
 
-      {showPicker && <TemplatePicker onClose={() => setShowPicker(false)} />}
       {showTimePicker && (
         <TimePickerDialog
           initialHour={dt.getHours()}
