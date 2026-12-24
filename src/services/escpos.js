@@ -7,7 +7,15 @@ export const cmdSize = (w, h) => [GS, 0x21, (w ? 0x10 : 0) | (h ? 0x01 : 0)]
 export const cmdFeed = (n = 1) => [ESC, 0x64, n]
 export const cmdCut = () => [GS, 0x56, 0x00]
 
-export function buildStrukEscPosChunks(state, spbu, produk, waktuStr, total, template) {
+const DEFAULT_FOOTER = [
+  'Anda mendapat subsidi dari',
+  'Pemerintah sebesar Rp [subsidi]',
+  '(Perhitungan Subsidi Unaudited',
+  'atau Estimasi). Gunakan BBM',
+  'Subsidi secara bijak.',
+]
+
+export function buildStrukEscPosChunks(state, spbu, produk, waktuStr, total) {
   const chunks = []
   const line = s => [...textToBytes(s), LF]
   const cols = state.printerSize === 80 ? 48 : 32
@@ -16,29 +24,20 @@ export function buildStrukEscPosChunks(state, spbu, produk, waktuStr, total, tem
     const gap = Math.max(1, cols - l.length - r.length)
     return line(l + ' '.repeat(gap) + r)
   }
-
   const noSpbu = String(spbu.noSpbu || '').replace(/,/g, '.')
   const totalSubsidi = (produk?.subsidi || 0) * (state.volume || 0)
 
   chunks.push(cmdInit())
-
-  if (template?.header) {
-    chunks.push(cmdAlign(template.headerAlign === 'Kiri' ? 0 : template.headerAlign === 'Kanan' ? 2 : 1))
-    template.header.forEach(h => { if (h) chunks.push(line(h)) })
-  }
-
   chunks.push(cmdAlign(1))
   chunks.push([GS, 0x21, 0x01])
   chunks.push(line(noSpbu))
   chunks.push([GS, 0x21, 0x00])
   chunks.push(line(spbu.nama))
   chunks.push(line(spbu.alamat))
-
   chunks.push(cmdAlign(0))
   chunks.push(twoColBytes(`Shift: ${state.shift || ''}`, `No. Trans: ${state.noTrans || ''}`))
   chunks.push(line(`Waktu: ${waktuStr}`))
   chunks.push(line('-'.repeat(cols)))
-
   if (state.fields.pulau) chunks.push(line(`${pad('Pulau/Pompa')}: ${state.pulau || ''}`))
   chunks.push(line(`${pad('Nama Produk')}: ${produk?.nama || ''}`))
   chunks.push(line(`${pad('Harga/Liter')}: Rp. ${Number(produk?.harga || 0).toLocaleString('en-US')}`))
@@ -46,36 +45,32 @@ export function buildStrukEscPosChunks(state, spbu, produk, waktuStr, total, tem
   chunks.push(line(`${pad('Total Harga')}: Rp. ${Number(total || 0).toLocaleString('en-US')}`))
   if (state.fields.operator) chunks.push(line(`${pad('Operator')}: ${state.operator || ''}`))
   chunks.push(line('-'.repeat(cols)))
-
   chunks.push(line('CASH'))
   chunks.push(cmdAlign(2))
   chunks.push(line(state.cash ? Number(state.cash).toLocaleString('en-US') : ''))
-  if (state.editCashChange) {
-    chunks.push(cmdAlign(0))
-    chunks.push(line('CHANGE'))
-    chunks.push(cmdAlign(2))
-    chunks.push(line(state.change ? Number(state.change).toLocaleString('en-US') : ''))
-  }
   chunks.push(cmdAlign(0))
   chunks.push(line('-'.repeat(cols)))
-
   if (state.fields.noPlat) chunks.push(line(`${pad('No. Plat')}: ${state.noPlat || ''}`))
   if (state.fields.odo) chunks.push(line(`${pad('Odo/No. HP')}: ${state.odo || ''}`))
   chunks.push(line('-'.repeat(cols)))
 
-  if (state.showAkhiran && template?.footer) {
-    chunks.push(cmdAlign(template.footerAlign === 'Kiri' ? 0 : template.footerAlign === 'Kanan' ? 2 : 1))
-    template.footer.forEach(f => { if (f) chunks.push(line(f.replace(/\[subsidi\]/g, Number(totalSubsidi).toLocaleString('en-US')))) })
+  if (state.showAkhiran) {
+    const footerLines = spbu.footerMode === 'manual'
+      ? (spbu.footerManual || '').split('\n').filter(Boolean)
+      : DEFAULT_FOOTER
+    chunks.push(cmdAlign(1))
+    footerLines.forEach(f => {
+      chunks.push(line(f.replace(/\[subsidi\]/g, Number(totalSubsidi).toLocaleString('en-US'))))
+    })
   }
 
   chunks.push(cmdFeed(4))
   chunks.push(cmdCut())
-
   return chunks.map(c => new Uint8Array(c))
 }
 
-export function buildStrukEscPos(state, spbu, produk, waktuStr, total, template) {
-  const chunks = buildStrukEscPosChunks(state, spbu, produk, waktuStr, total, template)
+export function buildStrukEscPos(state, spbu, produk, waktuStr, total) {
+  const chunks = buildStrukEscPosChunks(state, spbu, produk, waktuStr, total)
   const totalLen = chunks.reduce((a, c) => a + c.length, 0)
   const out = new Uint8Array(totalLen)
   let offset = 0
