@@ -20,7 +20,7 @@ export function buildStrukEscPosChunks(state, spbu, produk, waktuStr, total) {
   const line = s => [...textToBytes(s), LF]
   const cols = state.printerSize === 80 ? 48 : 32
   const pad = l => (l + ' ').padEnd(12, ' ').slice(0, 12)
-  const padL = l => (l + ' ').padEnd(20, ' ').slice(0, 20)
+  const padL = l => (l + ' ').padEnd(18, ' ').slice(0, 18)
   const twoColBytes = (l, r) => { const gap = Math.max(1, cols - l.length - r.length); return line(l + ' '.repeat(gap) + r) }
   const noSpbu = String(spbu.noSpbu || '').replace(/,/g, '.')
   const totalSubsidi = (produk?.subsidi || 0) * (state.volume || 0)

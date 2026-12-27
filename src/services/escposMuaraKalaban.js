@@ -13,7 +13,7 @@ export function buildStrukEscPosChunksMuaraKalaban(state, spbu, produk, waktuStr
   const chunks = []
   const line = s => [...textToBytes(s), LF]
   const cols = state.printerSize === 80 ? 48 : 32
-  const pad = l => (l + ' ').padEnd(20, ' ').slice(0, 20)
+  const pad = l => (l + ' ').padEnd(18, ' ').slice(0, 18)
   const twoColBytes = (l, r) => {
     const gap = Math.max(1, cols - l.length - r.length)
     return line(l + ' '.repeat(gap) + r)
