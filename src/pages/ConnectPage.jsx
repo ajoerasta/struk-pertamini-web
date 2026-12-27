@@ -67,14 +67,16 @@ export default function ConnectPage({ onConnect, onDisconnect, onTestPrint, prin
         )}
       </div>
 
-      {/* Kredit — "Powered by" di ATAS "QB Apps × DeepSeek" */}
-      <div className="pt-4 pb-4 text-center">
+      {/* Kredit — vertikal: Powered by → QB Apps logo → × → DeepSeek */}
+      <div className="pt-2 pb-2 text-center">
         <div className="text-xs text-[var(--text-muted)] mb-1">Powered by</div>
-        <div className="flex items-center justify-center gap-2">
-          <span className="font-bold text-base text-primary">QB Apps</span>
-          <span className="text-base text-[var(--text-muted)]">×</span>
-          <img src="./logo-deepseek.png" alt="DeepSeek" className="w-5 h-5 object-contain" />
-          <span className="font-bold text-base text-primary">DeepSeek</span>
+        <div className="flex flex-col items-center gap-0.5">
+          <img src="./logo-nozel.png" alt="QB Apps" className="w-7 h-7 object-contain" />
+          <span className="text-xs text-[var(--text-muted)] leading-none">×</span>
+          <div className="flex items-center justify-center gap-1.5">
+            <img src="./logo-deepseek.png" alt="DeepSeek" className="w-5 h-5 object-contain" />
+            <span className="font-bold text-base text-primary">DeepSeek</span>
+          </div>
         </div>
       </div>
 
