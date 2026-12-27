@@ -18,10 +18,7 @@ export default function Splash({ onDone }) {
       }}
     >
       <div className="flex items-center gap-3 animate-pulse">
-        <span className="font-black text-white text-3xl tracking-wider"
-          style={{ textShadow: '0 0 20px rgba(45,212,191,.8)' }}>
-          QB APPS
-        </span>
+        <img src="./logo-nozel.png" alt="QB Apps" className="w-16 h-16 object-contain" />
         <span className="text-white/60 text-2xl">×</span>
         <img src="./logo-deepseek.png" alt="DeepSeek" className="w-12 h-12 object-contain" />
       </div>
