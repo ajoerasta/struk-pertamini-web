@@ -1,23 +1,15 @@
 const ESC = 0x1B, GS = 0x1D, LF = 0x0A
 import { textToBytes, cmdInit, cmdAlign, cmdFeed, cmdCut } from './escpos'
 
-const DEFAULT_FOOTER = [
-  'Anda mendapat subsidi dari',
-  'Pemerintah sebesar Rp [subsidi]',
-  '(Perhitungan Subsidi Unaudited',
-  'atau Estimasi). Gunakan BBM',
-  'Subsidi secara bijak.',
-]
+const DEFAULT_FOOTER = ['Anda mendapat subsidi dari','Pemerintah sebesar Rp [subsidi]','(Perhitungan Subsidi Unaudited','atau Estimasi). Gunakan BBM','Subsidi secara bijak.']
 
 export function buildStrukEscPosChunksMuaraKalaban(state, spbu, produk, waktuStr, total) {
   const chunks = []
   const line = s => [...textToBytes(s), LF]
   const cols = state.printerSize === 80 ? 48 : 32
-  const pad = l => (l + ' ').padEnd(18, ' ').slice(0, 18)
-  const twoColBytes = (l, r) => {
-    const gap = Math.max(1, cols - l.length - r.length)
-    return line(l + ' '.repeat(gap) + r)
-  }
+  const pad = l => (l + ' ').padEnd(12, ' ').slice(0, 12)
+  const padL = l => (l + ' ').padEnd(20, ' ').slice(0, 20)
+  const twoColBytes = (l, r) => { const gap = Math.max(1, cols - l.length - r.length); return line(l + ' '.repeat(gap) + r) }
   const noSpbu = String(spbu.noSpbu || '').replace(/,/g, '.')
   const totalSubsidi = (produk?.subsidi || 0) * (state.volume || 0)
   const hargaNormal = (produk?.harga || 0) + (produk?.subsidi || 0)
@@ -41,14 +33,14 @@ export function buildStrukEscPosChunksMuaraKalaban(state, spbu, produk, waktuStr
   chunks.push(line(`${pad('Volume')}: ${Number(state.volume || 0).toFixed(1)} Liter`))
   chunks.push(line('-'.repeat(cols)))
   chunks.push(line('Informasi Harga BBM (Rp/Liter)'))
-  chunks.push(line(`${pad('Harga Non Subsidi')}: ${hargaNormal.toLocaleString('en-US')}`))
-  chunks.push(line(`${pad('Subsidi Pemerintah')}: ${Number(produk?.subsidi || 0).toLocaleString('en-US')}`))
-  chunks.push(line(`${pad('Harga Jual')}: ${hargaJual.toLocaleString('en-US')}`))
+  chunks.push(line(`${padL('Harga Non Subsidi')}: ${hargaNormal.toLocaleString('en-US')}`))
+  chunks.push(line(`${padL('Subsidi Pemerintah')}: ${Number(produk?.subsidi || 0).toLocaleString('en-US')}`))
+  chunks.push(line(`${padL('Harga Jual')}: ${hargaJual.toLocaleString('en-US')}`))
   chunks.push(line('-'.repeat(cols)))
   chunks.push(line('Total Penjualan (Rp)'))
-  chunks.push(line(`${pad('Tanpa Subsidi')}: ${tanpaSubsidi.toLocaleString('en-US')}`))
-  chunks.push(line(`${pad('Subsidi Pemerintah')}: ${totalSubsidi.toLocaleString('en-US')}`))
-  chunks.push(line(`${pad('Dibayar Konsumen')}: ${(hargaJual * (state.volume || 0)).toLocaleString('en-US')}`))
+  chunks.push(line(`${padL('Tanpa Subsidi')}: ${tanpaSubsidi.toLocaleString('en-US')}`))
+  chunks.push(line(`${padL('Subsidi Pemerintah')}: ${totalSubsidi.toLocaleString('en-US')}`))
+  chunks.push(line(`${padL('Dibayar Konsumen')}: ${(hargaJual * (state.volume || 0)).toLocaleString('en-US')}`))
   chunks.push(line('-'.repeat(cols)))
   chunks.push(line('CASH'))
   chunks.push(cmdAlign(2))
@@ -60,11 +52,8 @@ export function buildStrukEscPosChunksMuaraKalaban(state, spbu, produk, waktuStr
   chunks.push(line('-'.repeat(cols)))
 
   if (state.showAkhiran) {
-    const footerLines = spbu.footerMode === 'manual'
-      ? (spbu.footerManual || '').split('\n').filter(Boolean)
-      : DEFAULT_FOOTER
     chunks.push(cmdAlign(1))
-    footerLines.forEach(f => chunks.push(line(f.replace(/\[subsidi\]/g, Number(totalSubsidi).toLocaleString('en-US')))))
+    DEFAULT_FOOTER.forEach(f => chunks.push(line(f.replace(/\[subsidi\]/g, Number(totalSubsidi).toLocaleString('en-US')))))
   }
 
   chunks.push(cmdFeed(4))
