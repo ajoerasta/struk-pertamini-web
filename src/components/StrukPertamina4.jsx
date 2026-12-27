@@ -34,7 +34,7 @@ export default function StrukPertamina4() {
     : DEFAULT_FOOTER
 
   const cols = s.printerSize === 80 ? 48 : 32
-  const pad = l => (l + ' ').padEnd(12, ' ').slice(0, 12)
+  const pad = l => (l + ' ').padEnd(20, ' ').slice(0, 20)
   const padRight = (l, r) => {
     const gap = Math.max(1, cols - l.length - r.length)
     return l + ' '.repeat(gap) + r
