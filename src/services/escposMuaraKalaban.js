@@ -54,9 +54,10 @@ export function buildStrukEscPosChunksMuaraKalaban(state, spbu, produk, waktuStr
   chunks.push(line(state.cash ? Number(state.cash).toLocaleString('en-US') : ''))
   chunks.push(cmdAlign(0))
   chunks.push(line('-'.repeat(cols)))
+  const hasPlatHp = state.fields.noPlat || state.fields.noHp
   if (state.fields.noPlat) chunks.push(line(`${pad('No. Plat')}: ${state.noPlat || ''}`))
   if (state.fields.noHp) chunks.push(line(`${pad('No. HP')}: ${state.noHp || ''}`))
-  chunks.push(line('-'.repeat(cols)))
+  if (hasPlatHp) chunks.push(line('-'.repeat(cols)))
 
   if (state.showAkhiran) {
     chunks.push(cmdAlign(1))

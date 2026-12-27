@@ -59,7 +59,7 @@ export default function StrukMuaraKalaban() {
         <Hr />
         {s.fields.noPlat && <div>{`${pad('No. Plat')}: ${s.noPlat || ''}`}</div>}
         {s.fields.noHp && <div>{`${pad('No. HP')}: ${s.noHp || ''}`}</div>}
-        <Hr />
+        {(s.fields.noPlat || s.fields.noHp) && <Hr />}
         {s.showAkhiran && FOOTER.map((f, i) => <div key={i} className="text-center">{subsidiText(f)}</div>)}
       </div>
     </div>
