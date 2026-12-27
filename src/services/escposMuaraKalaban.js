@@ -13,7 +13,8 @@ export function buildStrukEscPosChunksMuaraKalaban(state, spbu, produk, waktuStr
   const lineMoney = (label, val) => {
     const l = `${padL(label)}: `
     const r = Number(val || 0).toLocaleString('en-US')
-    const gap = Math.max(1, cols - l.length - r.length)
+    const moneyCols = cols - 4
+    const gap = Math.max(1, moneyCols - l.length - r.length)
     return line(l + ' '.repeat(gap) + r)
   }
   const noSpbu = String(spbu.noSpbu || '').replace(/,/g, '.')
