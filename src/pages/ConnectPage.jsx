@@ -10,7 +10,7 @@ export default function ConnectPage({ onConnect, onDisconnect, onTestPrint, prin
 
   return (
     <div className="p-4 space-y-4">
-      {/* Logo Nozel — kecilin */}
+      {/* Logo — kecilin */}
       <div className="flex justify-center pt-4 pb-2">
         <img src="./logo-nozel.png" alt="Struk Pertamini" className="w-16 h-16 object-contain" />
       </div>
@@ -55,20 +55,9 @@ export default function ConnectPage({ onConnect, onDisconnect, onTestPrint, prin
       </div>
 
       <div className="card space-y-3">
-        <div>
-          <label className="text-xs text-[var(--text-muted)]">Pilih Bluetooth</label>
-          <button onClick={() => setShowPicker(true)}
-            className="w-full border border-[var(--border-color)] rounded-xl px-3 py-2 mt-1 text-sm text-left flex justify-between items-center">
-            <span>{s.printerName || 'Pilih Printer'}</span>
-            <span>▾</span>
-          </button>
-        </div>
-        <button onClick={onConnect}
-          disabled={!supported || printerStatus === 'scanning' || printerStatus === 'connecting'}
-          className="w-full py-3 rounded-xl bg-primary text-white font-medium disabled:opacity-50">
-          {printerStatus === 'scanning' ? '🔍 Mencari printer...' :
-           printerStatus === 'connecting' ? '⏳ Menyambung...' :
-           s.printerConnected ? '✅ Tersambung' : 'Sambung'}
+        <button onClick={() => setShowPicker(true)}
+          className="w-full py-3 rounded-xl bg-primary text-white font-medium">
+          {s.printerConnected ? '✅ ' + s.printerName : '🛜 Sambung / Pilih Printer'}
         </button>
         {s.printerConnected && (
           <div className="flex gap-2">
