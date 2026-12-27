@@ -18,8 +18,14 @@ export default function StrukPertamina4() {
   const hargaJual = produk?.harga || 0
   const cols = s.printerSize === 80 ? 48 : 32
   const pad = l => (l + ' ').padEnd(12, ' ').slice(0, 12)
-  const padL = l => (l + ' ').padEnd(18, ' ').slice(0, 18)
+  const padL = l => (l + ' ').padEnd(19, ' ').slice(0, 19)
   const padRight = (l, r) => { const gap = Math.max(1, cols - l.length - r.length); return l + ' '.repeat(gap) + r }
+  const RowMoney = ({ label, val }) => {
+    const l = `${padL(label)}: `
+    const r = Number(val || 0).toLocaleString('en-US')
+    const gap = Math.max(1, cols - l.length - r.length)
+    return <div>{l + ' '.repeat(gap) + r}</div>
+  }
   const Hr = () => <div className="text-black">{'-'.repeat(cols)}</div>
 
   return (
@@ -38,14 +44,14 @@ export default function StrukPertamina4() {
         <div>{`${pad('Volume')}: ${Number(s.volume || 0).toFixed(2)} liter`}</div>
         <Hr />
         <div>Informasi Harga BBM (Rp/Liter)</div>
-        <div>{`${padL('Harga Non Subsidi')}: ${hargaNormal.toLocaleString('en-US')}`}</div>
-        <div>{`${padL('Subsidi Pemerintah')}: ${Number(produk?.subsidi || 0).toLocaleString('en-US')}`}</div>
-        <div>{`${padL('Harga Jual')}: ${hargaJual.toLocaleString('en-US')}`}</div>
+        <RowMoney label="Harga Non Subsidi" val={hargaNormal} />
+        <RowMoney label="Subsidi Pemerintah" val={Number(produk?.subsidi || 0)} />
+        <RowMoney label="Harga Jual" val={hargaJual} />
         <Hr />
         <div>Total Penjualan (Rp)</div>
-        <div>{`${padL('Tanpa Subsidi')}: ${tanpaSubsidi.toLocaleString('en-US')}`}</div>
-        <div>{`${padL('Subsidi Pemerintah')}: ${totalSubsidi.toLocaleString('en-US')}`}</div>
-        <div>{`${padL('Dibayar Konsumen')}: ${(hargaJual * s.volume).toLocaleString('en-US')}`}</div>
+        <RowMoney label="Tanpa Subsidi" val={tanpaSubsidi} />
+        <RowMoney label="Subsidi Pemerintah" val={totalSubsidi} />
+        <RowMoney label="Dibayar Konsumen" val={hargaJual * s.volume} />
         <Hr />
         <div>CASH</div>
         <div className="text-right">{s.cash ? Number(s.cash).toLocaleString('en-US') : ''}</div>

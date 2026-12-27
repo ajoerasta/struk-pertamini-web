@@ -20,8 +20,14 @@ export function buildStrukEscPosChunks(state, spbu, produk, waktuStr, total) {
   const line = s => [...textToBytes(s), LF]
   const cols = state.printerSize === 80 ? 48 : 32
   const pad = l => (l + ' ').padEnd(12, ' ').slice(0, 12)
-  const padL = l => (l + ' ').padEnd(20, ' ').slice(0, 20)
+  const padL = l => (l + ' ').padEnd(19, ' ').slice(0, 19)
   const twoColBytes = (l, r) => { const gap = Math.max(1, cols - l.length - r.length); return line(l + ' '.repeat(gap) + r) }
+  const lineMoney = (label, val) => {
+    const l = `${padL(label)}: `
+    const r = Number(val || 0).toLocaleString('en-US')
+    const gap = Math.max(1, cols - l.length - r.length)
+    return line(l + ' '.repeat(gap) + r)
+  }
   const noSpbu = String(spbu.noSpbu || '').replace(/,/g, '.')
   const totalSubsidi = (produk?.subsidi || 0) * (state.volume || 0)
   const hargaNormal = (produk?.harga || 0) + (produk?.subsidi || 0)
@@ -45,14 +51,14 @@ export function buildStrukEscPosChunks(state, spbu, produk, waktuStr, total) {
   chunks.push(line(`${pad('Volume')}: ${Number(state.volume || 0).toFixed(2)} liter`))
   chunks.push(line('-'.repeat(cols)))
   chunks.push(line('Informasi Harga BBM (Rp/Liter)'))
-  chunks.push(line(`${padL('Harga Non Subsidi')}: ${hargaNormal.toLocaleString('en-US')}`))
-  chunks.push(line(`${padL('Subsidi Pemerintah')}: ${Number(produk?.subsidi || 0).toLocaleString('en-US')}`))
-  chunks.push(line(`${padL('Harga Jual')}: ${hargaJual.toLocaleString('en-US')}`))
+  chunks.push(lineMoney('Harga Non Subsidi', hargaNormal))
+  chunks.push(lineMoney('Subsidi Pemerintah', Number(produk?.subsidi || 0)))
+  chunks.push(lineMoney('Harga Jual', hargaJual))
   chunks.push(line('-'.repeat(cols)))
   chunks.push(line('Total Penjualan (Rp)'))
-  chunks.push(line(`${padL('Tanpa Subsidi')}: ${tanpaSubsidi.toLocaleString('en-US')}`))
-  chunks.push(line(`${padL('Subsidi Pemerintah')}: ${totalSubsidi.toLocaleString('en-US')}`))
-  chunks.push(line(`${padL('Dibayar Konsumen')}: ${(hargaJual * (state.volume || 0)).toLocaleString('en-US')}`))
+  chunks.push(lineMoney('Tanpa Subsidi', tanpaSubsidi))
+  chunks.push(lineMoney('Subsidi Pemerintah', totalSubsidi))
+  chunks.push(lineMoney('Dibayar Konsumen', hargaJual * (state.volume || 0)))
   chunks.push(line('-'.repeat(cols)))
   chunks.push(line('CASH'))
   chunks.push(cmdAlign(2))
