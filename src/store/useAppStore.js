@@ -6,15 +6,26 @@ const P = [
   { id: 'pertamax', nama: 'PERTAMAX', harga: 12800, subsidi: 0 },
   { id: 'pertalite', nama: 'PERTALITE', harga: 10000, subsidi: 3150 },
 ]
-const S = {
-  id: 'spbu-ambacang',
-  noSpbu: '13.251.503',
-  nama: 'SPBU PASAR AMBACANG',
-  alamat: 'JL. BY PASS KM 19 PADANG',
-  layout: 'Default',
-  footerMode: 'default',
-  footerManual: '',
-}
+
+const DEFAULT_SPBU = [
+  {
+    id: 'spbu-ulak-karang',
+    label: 'SPBU S. Parman',
+    noSpbu: '11251502',
+    nama: 'SPBU S. Parman - Padang',
+    alamat: 'Jl. S Parman',
+    layout: 'UlakKarang',
+  },
+  {
+    id: 'spbu-muara-kalaban',
+    label: 'SPBU Muara Kalaban',
+    noSpbu: '13265525',
+    nama: 'SPBU Muara Kalaban - Padang',
+    alamat: 'Muara Kalaban, Kec. Gn. Tuleh',
+    layout: 'MuaraKalaban',
+  },
+]
+
 const U = [{ id: 'u-1', username: 'admin', password: 'admin123', role: 'master', active: true }]
 
 export const useAppStore = create(persist((set, get) => ({
@@ -37,10 +48,17 @@ export const useAppStore = create(persist((set, get) => ({
   setShowAkhiran: (v) => set({ showAkhiran: v }),
   setEditCashChange: (v) => set({ editCashChange: v }),
   setLogoSize: (v) => set({ logoSize: v }),
-  spbuList: [S], activeSpbuId: 'spbu-ambacang',
-  addSpbu: (d) => set(s => { const id = 'spbu-' + Date.now(); return { spbuList: [...s.spbuList, { ...d, id }], activeSpbuId: id } }),
+  spbuList: DEFAULT_SPBU,
+  activeSpbuId: 'spbu-ulak-karang',
+  addSpbu: (d) => set(s => {
+    const id = 'spbu-' + Date.now()
+    return { spbuList: [...s.spbuList, { ...d, id, layout: 'Default' }], activeSpbuId: id }
+  }),
   updateSpbu: (id, d) => set(s => ({ spbuList: s.spbuList.map(x => x.id === id ? { ...x, ...d } : x) })),
-  deleteSpbu: (id) => set(s => { const n = s.spbuList.filter(x => x.id !== id); return { spbuList: n, activeSpbuId: s.activeSpbuId === id ? (n[0]?.id ?? null) : s.activeSpbuId } }),
+  deleteSpbu: (id) => set(s => {
+    const n = s.spbuList.filter(x => x.id !== id)
+    return { spbuList: n, activeSpbuId: s.activeSpbuId === id ? (n[0]?.id ?? null) : s.activeSpbuId }
+  }),
   setActiveSpbu: (id) => set({ activeSpbuId: id }),
   getActiveSpbu: () => { const s = get(); return s.spbuList.find(x => x.id === s.activeSpbuId) || s.spbuList[0] },
   produkList: P, selectedProdukId: 'pertalite',
@@ -66,4 +84,4 @@ export const useAppStore = create(persist((set, get) => ({
     const d = h.data
     set({ selectedProdukId: d.selectedProdukId, shift: d.shift, noTrans: d.noTrans, waktu: d.waktu, pulau: d.pulau, volume: d.volume, operator: d.operator, noPlat: d.noPlat, odo: d.odo, noHp: d.noHp, cash: d.cash, change: d.change })
   },
-}), { name: 'struk-pertamini-v6' }))
+}), { name: 'struk-pertamini-v8' }))

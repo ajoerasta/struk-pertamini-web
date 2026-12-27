@@ -1,19 +1,13 @@
 import { useAppStore } from '../store/useAppStore'
 
-const DEFAULT_FOOTER = [
+const FOOTER = [
   'Anda mendapat subsidi dari',
   'Pemerintah sebesar Rp [subsidi]',
   '(Perhitungan Subsidi Unaudited',
   'atau Estimasi). Gunakan BBM',
   'Subsidi secara bijak.',
 ]
-
-const FOOTER_PENUTUP = [
-  '',
-  'TERIMA KASIH',
-  'ATAS KUNJUNGAN',
-  'KE SPBU KAMI',
-]
+const PENUTUP = ['', 'TERIMA KASIH', 'ATAS KUNJUNGAN', 'KE SPBU KAMI']
 
 export default function StrukUlakKarang() {
   const s = useAppStore()
@@ -26,38 +20,18 @@ export default function StrukUlakKarang() {
   const subsidiText = (str) => str.replace(/\[subsidi\]/g, Number(totalSubsidi).toLocaleString('en-US'))
   const noSpbuFmt = String(spbu.noSpbu || '').replace(/,/g, '.')
   const logoH = Math.round(40 * ((s.logoSize || 100) / 100))
-
   const hargaNormal = (produk?.harga || 0) + (produk?.subsidi || 0)
   const tanpaSubsidi = hargaNormal * s.volume
   const hargaJual = produk?.harga || 0
-
-  const footerLines = spbu.footerMode === 'manual'
-    ? (spbu.footerManual || '').split('\n').filter(Boolean)
-    : DEFAULT_FOOTER
-
   const cols = s.printerSize === 80 ? 48 : 32
   const pad = l => (l + ' ').padEnd(12, ' ').slice(0, 12)
-  const padRight = (l, r) => {
-    const gap = Math.max(1, cols - l.length - r.length)
-    return l + ' '.repeat(gap) + r
-  }
+  const padRight = (l, r) => { const gap = Math.max(1, cols - l.length - r.length); return l + ' '.repeat(gap) + r }
   const Hr = () => <div className="text-black">{'-'.repeat(cols)}</div>
 
   return (
     <div className="flex justify-center bg-gray-50 py-3">
-      <div
-        className="struk-wrap bg-white px-2 py-2 text-black shadow-sm"
-        style={{
-          width: widthPx + 'px', maxWidth: '100%',
-          fontFamily: '"CorpoMono", "Courier New", monospace',
-          fontSize: '12px', lineHeight: '1.35', whiteSpace: 'pre-wrap',
-        }}
-      >
-        {s.showLogo && (
-          <div className="flex justify-center mb-1">
-            <img src="./logo-pertamina.png" alt="Logo" className="object-contain" style={{ height: logoH + 'px' }} />
-          </div>
-        )}
+      <div className="struk-wrap bg-white px-2 py-2 text-black shadow-sm" style={{ width: widthPx + 'px', maxWidth: '100%', fontFamily: '"CorpoMono", "Courier New", monospace', fontSize: '12px', lineHeight: '1.35', whiteSpace: 'pre-wrap' }}>
+        {s.showLogo && <div className="flex justify-center mb-1"><img src="./logo-pertamina.png" alt="Logo" className="object-contain" style={{ height: logoH + 'px' }} /></div>}
         <div className="text-center font-bold" style={{ fontSize: '24px', lineHeight: '1' }}>{noSpbuFmt}</div>
         <div className="text-center font-bold">{spbu.nama}</div>
         <div className="text-center">{spbu.alamat}</div>
@@ -85,9 +59,8 @@ export default function StrukUlakKarang() {
         {s.fields.noPlat && <div>{`${pad('No. Plat')}: ${s.noPlat || ''}`}</div>}
         {s.fields.noHp && <div>{`${pad('No. HP')}: ${s.noHp || ''}`}</div>}
         <Hr />
-        {s.showAkhiran && footerLines.map((f, i) => <div key={i} className="text-center">{subsidiText(f)}</div>)}
-        {/* Footer penutup */}
-        {FOOTER_PENUTUP.map((f, i) => <div key={`p-${i}`} className="text-center">{f}</div>)}
+        {s.showAkhiran && FOOTER.map((f, i) => <div key={i} className="text-center">{subsidiText(f)}</div>)}
+        {PENUTUP.map((f, i) => <div key={`p-${i}`} className="text-center">{f}</div>)}
       </div>
     </div>
   )
