@@ -13,7 +13,7 @@ export function buildStrukEscPosChunksMuaraKalaban(state, spbu, produk, waktuStr
   const lineMoney = (label, val) => {
     const l = `${padL(label)}: `
     const r = Number(val || 0).toLocaleString('en-US')
-    const moneyCols = cols - 4
+    const moneyCols = cols - 3
     const gap = Math.max(1, moneyCols - l.length - r.length)
     return line(l + ' '.repeat(gap) + r)
   }
