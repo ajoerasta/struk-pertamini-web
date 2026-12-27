@@ -1,40 +1,41 @@
 import { useState } from 'react'
 import { useAppStore } from '../store/useAppStore'
 import StrukPertamina4 from '../components/StrukPertamina4'
+import StrukUlakKarang from '../components/StrukUlakKarang'
+import StrukMuaraKalaban from '../components/StrukMuaraKalaban'
 
 export default function PreviewPage({ onPrint, printing }) {
   const s = useAppStore()
   const [showSpbuPicker, setShowSpbuPicker] = useState(false)
   const activeSpbu = s.getActiveSpbu()
+  const layout = activeSpbu?.layout || 'Default'
+
+  function renderStruk() {
+    if (layout === 'UlakKarang') return <StrukUlakKarang />
+    if (layout === 'MuaraKalaban') return <StrukMuaraKalaban />
+    return <StrukPertamina4 />
+  }
 
   return (
     <div className="p-4 space-y-4">
-      {/* Pilih SPBU */}
       <div className="card">
-        <div className="text-xs text-gray-500 mb-1">SPBU Aktif</div>
+        <div className="text-xs text-[var(--text-muted)] mb-1">SPBU Aktif</div>
         <button onClick={() => setShowSpbuPicker(true)}
-          className="w-full border border-gray-400 rounded-xl px-3 py-2 text-sm text-left flex justify-between items-center">
+          className="w-full border border-[var(--border-color)] rounded-xl px-3 py-2 text-sm text-left flex justify-between items-center">
           <div>
             <div className="font-semibold">{activeSpbu?.nama || 'Pilih SPBU'}</div>
-            <div className="text-xs text-gray-500">{activeSpbu?.noSpbu} · {activeSpbu?.alamat}</div>
+            <div className="text-xs text-[var(--text-muted)]">{activeSpbu?.noSpbu} · {activeSpbu?.alamat}</div>
           </div>
           <span>▾</span>
         </button>
       </div>
 
       <div className="card p-0 overflow-hidden">
-        <StrukPertamina4 />
+        {renderStruk()}
       </div>
 
       <div className="card space-y-3">
-        <div className="flex items-center gap-3">
-          <button onClick={() => s.setEditCashChange(!s.editCashChange)}
-            className={`relative w-12 h-7 rounded-full transition ${s.editCashChange ? 'bg-primary' : 'bg-gray-300'}`}>
-            <span className={`absolute top-0.5 w-6 h-6 bg-white rounded-full transition ${s.editCashChange ? 'left-[22px]' : 'left-0.5'}`} />
-          </button>
-          <span className="text-sm">Edit CASH/CHANGE</span>
-        </div>
-
+        {/* CASH/CHANGE disabled */}
         <div className="flex justify-between text-sm">
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={s.showLogo} onChange={(e) => s.setShowLogo(e.target.checked)} /> Logo
@@ -71,10 +72,7 @@ export default function PreviewPage({ onPrint, printing }) {
               </button>
             ))}
             <div className="p-4">
-              <button onClick={() => setShowSpbuPicker(false)}
-                className="w-full py-3 rounded-xl bg-gray-100 text-gray-700 font-medium">
-                BATAL
-              </button>
+              <button onClick={() => setShowSpbuPicker(false)} className="w-full py-3 rounded-xl bg-gray-100 text-gray-700 font-medium">BATAL</button>
             </div>
           </div>
         </div>

@@ -18,33 +18,28 @@ export default function TemplatePage({ onPreview }) {
     const n = Math.floor(1000000 + Math.random() * 9000000)
     s.setField('noTrans', String(n))
   }
-
   function updateTanggal(newDate) {
     const [y, m, d] = newDate.split('-').map(Number)
     const current = new Date(s.waktu)
     const merged = new Date(y, m - 1, d, current.getHours(), current.getMinutes(), current.getSeconds())
     s.setField('waktu', merged.toISOString())
   }
-
   function updateJam(hh, mm, ss) {
     const current = new Date(s.waktu)
     const merged = new Date(current.getFullYear(), current.getMonth(), current.getDate(), hh, mm, ss)
     s.setField('waktu', merged.toISOString())
     setShowTimePicker(false)
   }
-
   function onCashChange(val) {
     const cash = val === '' ? 0 : Number(val)
     s.setField('cash', cash)
     if (hargaPerLiter > 0 && cash > 0) s.setField('volume', Number((cash / hargaPerLiter).toFixed(3)))
   }
-
   function onVolumeChange(val) {
     const volume = val === '' ? 0 : Number(val)
     s.setField('volume', volume)
     if (hargaPerLiter > 0 && volume > 0) s.setField('cash', Math.round(volume * hargaPerLiter))
   }
-
   function setPresetCash(amount) {
     s.setField('cash', amount)
     if (hargaPerLiter > 0) s.setField('volume', Number((amount / hargaPerLiter).toFixed(3)))
@@ -81,7 +76,8 @@ export default function TemplatePage({ onPreview }) {
           { k: 'noTrans', label: 'No. Trans:', ph: 'No. Trans:', random: true },
           { k: 'operator', label: 'Operator', ph: 'Operator' },
           { k: 'noPlat', label: 'No. Plat', ph: 'No. Plat', uppercase: true },
-          { k: 'odo', label: 'Odo/No. HP', ph: 'Odo/No. HP' },
+          { k: 'odo', label: 'Odometer', ph: 'Odometer' },
+          { k: 'noHp', label: 'No. HP', ph: 'No. HP' },
         ].map(f => (
           <div key={f.k}>
             <div className="flex items-center gap-3 mb-2">

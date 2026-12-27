@@ -11,6 +11,7 @@ const S = {
   noSpbu: '13.251.503',
   nama: 'SPBU PASAR AMBACANG',
   alamat: 'JL. BY PASS KM 19 PADANG',
+  layout: 'Default',
   footerMode: 'default',
   footerManual: '',
 }
@@ -27,7 +28,7 @@ export const useAppStore = create(persist((set, get) => ({
   setConnectionType: (v) => set({ connectionType: v }),
   setPrinterSize: (v) => set({ printerSize: v }),
   format: 'Format Pertamina Baru',
-  fields: { tanggal: true, pulau: true, shift: true, noTrans: true, operator: true, noPlat: true, odo: true },
+  fields: { tanggal: true, pulau: true, shift: true, noTrans: true, operator: true, noPlat: true, odo: true, noHp: true },
   toggleField: (k) => set(s => ({ fields: { ...s.fields, [k]: !s.fields[k] } })),
   setFormat: (f) => set({ format: f }),
   showLogo: true, showAwalan: true, showAkhiran: true, editCashChange: false, logoSize: 100,
@@ -49,7 +50,7 @@ export const useAppStore = create(persist((set, get) => ({
   setSelectedProduk: (id) => set({ selectedProdukId: id }),
   shift: '2', noTrans: '4785468', waktu: new Date().toISOString(),
   pulau: '2', volume: 20, operator: 'OPERATOR',
-  noPlat: 'BA1090Y', odo: '', cash: 200000, change: 0,
+  noPlat: 'BA1090Y', odo: '', noHp: '', cash: 200000, change: 0,
   setField: (k, v) => set({ [k]: v }),
   history: [],
   addHistory: (entry) => set(s => {
@@ -63,6 +64,6 @@ export const useAppStore = create(persist((set, get) => ({
     const h = get().history.find(x => x.id === id)
     if (!h) return
     const d = h.data
-    set({ selectedProdukId: d.selectedProdukId, shift: d.shift, noTrans: d.noTrans, waktu: d.waktu, pulau: d.pulau, volume: d.volume, operator: d.operator, noPlat: d.noPlat, odo: d.odo, cash: d.cash, change: d.change })
+    set({ selectedProdukId: d.selectedProdukId, shift: d.shift, noTrans: d.noTrans, waktu: d.waktu, pulau: d.pulau, volume: d.volume, operator: d.operator, noPlat: d.noPlat, odo: d.odo, noHp: d.noHp, cash: d.cash, change: d.change })
   },
-}), { name: 'struk-pertamini-v5' }))
+}), { name: 'struk-pertamini-v6' }))

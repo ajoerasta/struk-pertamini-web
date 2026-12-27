@@ -24,6 +24,11 @@ export default function StrukPertamina4() {
   const noSpbuFmt = String(spbu.noSpbu || '').replace(/,/g, '.')
   const logoH = Math.round(40 * ((s.logoSize || 100) / 100))
 
+  // Layout S. Parman
+  const hargaNormal = (produk?.harga || 0) + (produk?.subsidi || 0)
+  const tanpaSubsidi = hargaNormal * s.volume
+  const hargaJual = produk?.harga || 0
+
   const footerLines = spbu.footerMode === 'manual'
     ? (spbu.footerManual || '').split('\n').filter(Boolean)
     : DEFAULT_FOOTER
@@ -63,23 +68,25 @@ export default function StrukPertamina4() {
         {s.fields.tanggal && <div>{`Waktu: ${waktuStr}`}</div>}
         <Hr />
         {s.fields.pulau && <div>{`${pad('Pulau/Pompa')}: ${s.pulau || ''}`}</div>}
-        <div>{`${pad('Nama Produk')}: ${produk?.nama || ''}`}</div>
-        <div>{`${pad('Harga/Liter')}: ${formatRp(produk?.harga || 0)}`}</div>
-        <div>{`${pad('Volume')}: (L) ${formatLiter(s.volume)}`}</div>
-        <div>{`${pad('Total Harga')}: ${formatRp(total)}`}</div>
         {s.fields.operator && <div>{`${pad('Operator')}: ${s.operator || ''}`}</div>}
+        <div>{`${pad('Jenis BBM')}: ${produk?.nama || ''}`}</div>
+        <div>{`${pad('Volume')}: ${Number(s.volume || 0).toFixed(2)} liter`}</div>
+        <Hr />
+        <div>Informasi Harga BBM (Rp/Liter)</div>
+        <div>{`${pad('Harga Non Subsidi')}: ${hargaNormal.toLocaleString('en-US')}`}</div>
+        <div>{`${pad('Subsidi Pemerintah')}: ${Number(produk?.subsidi || 0).toLocaleString('en-US')}`}</div>
+        <div>{`${pad('Harga Jual')}: ${hargaJual.toLocaleString('en-US')}`}</div>
+        <Hr />
+        <div>Total Penjualan (Rp)</div>
+        <div>{`${pad('Tanpa Subsidi')}: ${tanpaSubsidi.toLocaleString('en-US')}`}</div>
+        <div>{`${pad('Subsidi Pemerintah')}: ${totalSubsidi.toLocaleString('en-US')}`}</div>
+        <div>{`${pad('Dibayar Konsumen')}: ${(hargaJual * s.volume).toLocaleString('en-US')}`}</div>
         <Hr />
         <div>CASH</div>
         <div className="text-right">{s.cash ? Number(s.cash).toLocaleString('en-US') : ''}</div>
-        {s.editCashChange && (
-          <>
-            <div>CHANGE</div>
-            <div className="text-right">{s.change ? Number(s.change).toLocaleString('en-US') : ''}</div>
-          </>
-        )}
         <Hr />
         {s.fields.noPlat && <div>{`${pad('No. Plat')}: ${s.noPlat || ''}`}</div>}
-        {s.fields.odo && <div>{`${pad('Odo/No. HP')}: ${s.odo || ''}`}</div>}
+        {s.fields.noHp && <div>{`${pad('No. HP')}: ${s.noHp || ''}`}</div>}
         <Hr />
         {s.showAkhiran && footerLines.map((f, i) => (
           <div key={i} className="text-center">{subsidiText(f)}</div>

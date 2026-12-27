@@ -2,6 +2,8 @@ import { useState, useEffect, useRef } from 'react'
 import { useAppStore } from './store/useAppStore'
 import { printer } from './services/printerService'
 import { buildStrukEscPosChunks, cmdInit, cmdAlign, textToBytes, cmdFeed, cmdCut } from './services/escpos'
+import { buildStrukEscPosChunksUlakKarang } from './services/escposUlakKarang'
+import { buildStrukEscPosChunksMuaraKalaban } from './services/escposMuaraKalaban'
 import { renderLogoToBitmap, buildRasterSeparate } from './services/receiptImage'
 
 import Splash from './components/Splash'
@@ -77,6 +79,13 @@ export default function App() {
     await printer.disconnect(); useAppStore.setState({ printerConnected: false, printerName: null }); showToast('Printer diputus')
   }
 
+  function getChunks(spbu, produk, waktuStr, total) {
+    const layout = spbu?.layout || 'Default'
+    if (layout === 'UlakKarang') return buildStrukEscPosChunksUlakKarang(state, spbu, produk, waktuStr, total)
+    if (layout === 'MuaraKalaban') return buildStrukEscPosChunksMuaraKalaban(state, spbu, produk, waktuStr, total)
+    return buildStrukEscPosChunks(state, spbu, produk, waktuStr, total)
+  }
+
   async function handlePrint() {
     if (!state.printerConnected) { showToast('Sambung printer dulu'); return }
     setPrinting(true)
@@ -98,10 +107,10 @@ export default function App() {
           await printer.write(new Uint8Array([0x0A])); await delay(200)
         }
       }
-      const chunks = buildStrukEscPosChunks(state, spbu, produk, waktuStr, total)
+      const chunks = getChunks(spbu, produk, waktuStr, total)
       for (const chunk of chunks) { await printer.write(chunk); await delay(80) }
       useAppStore.getState().addHistory({
-        data: { spbuNama: spbu.nama, spbuId: spbu.id, noTrans: state.noTrans, waktu: state.waktu, shift: state.shift, pulau: state.pulau, volume: state.volume, operator: state.operator, noPlat: state.noPlat, odo: state.odo, cash: state.cash, change: state.change, selectedProdukId: state.selectedProdukId, produkNama: produk?.nama || '', produkHarga: produk?.harga || 0 }
+        data: { spbuNama: spbu.nama, spbuId: spbu.id, noTrans: state.noTrans, waktu: state.waktu, shift: state.shift, pulau: state.pulau, volume: state.volume, operator: state.operator, noPlat: state.noPlat, odo: state.odo, noHp: state.noHp, cash: state.cash, change: state.change, selectedProdukId: state.selectedProdukId, produkNama: produk?.nama || '', produkHarga: produk?.harga || 0, layout: spbu.layout || 'Default' }
       })
       showToast('✅ Struk terkirim & tersimpan di riwayat')
     } catch (err) { showToast('❌ ' + err.message, 4000) } finally { setPrinting(false) }
@@ -129,7 +138,12 @@ export default function App() {
         }
       }
       const stateForPrint = { ...state, ...d, fields: state.fields }
-      const chunks = buildStrukEscPosChunks(stateForPrint, spbu, produk, waktuStr, total)
+      const layout = spbu?.layout || 'Default'
+      const chunks = layout === 'UlakKarang'
+        ? buildStrukEscPosChunksUlakKarang(stateForPrint, spbu, produk, waktuStr, total)
+        : layout === 'MuaraKalaban'
+        ? buildStrukEscPosChunksMuaraKalaban(stateForPrint, spbu, produk, waktuStr, total)
+        : buildStrukEscPosChunks(stateForPrint, spbu, produk, waktuStr, total)
       for (const chunk of chunks) { await printer.write(chunk); await delay(80) }
       showToast('✅ Print ulang sukses')
     } catch (err) { showToast('❌ ' + err.message, 4000) }
