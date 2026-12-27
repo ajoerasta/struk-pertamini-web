@@ -1,12 +1,6 @@
 import { useAppStore } from '../store/useAppStore'
 
-const DEFAULT_FOOTER = [
-  'Anda mendapat subsidi dari',
-  'Pemerintah sebesar Rp [subsidi]',
-  '(Perhitungan Subsidi Unaudited',
-  'atau Estimasi). Gunakan BBM',
-  'Subsidi secara bijak.',
-]
+const DEFAULT_FOOTER = ['Anda mendapat subsidi dari','Pemerintah sebesar Rp [subsidi]','(Perhitungan Subsidi Unaudited','atau Estimasi). Gunakan BBM','Subsidi secara bijak.']
 
 export default function StrukPertamina4() {
   const s = useAppStore()

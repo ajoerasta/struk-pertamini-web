@@ -1,12 +1,6 @@
 import { useAppStore } from '../store/useAppStore'
 
-const FOOTER = [
-  'Anda mendapat subsidi dari',
-  'Pemerintah sebesar Rp [subsidi]',
-  '(Perhitungan Subsidi Unaudited',
-  'atau Estimasi). Gunakan BBM',
-  'Subsidi secara bijak.',
-]
+const FOOTER = ['Anda mendapat subsidi dari','Pemerintah sebesar Rp [subsidi]','(Perhitungan Subsidi Unaudited','atau Estimasi). Gunakan BBM','Subsidi secara bijak.']
 const PENUTUP = ['', 'TERIMA KASIH', 'ATAS KUNJUNGAN', 'KE SPBU KAMI']
 
 export default function StrukUlakKarang() {
