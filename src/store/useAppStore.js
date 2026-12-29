@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { hashPassword, generateSalt, verifyPassword } from '../services/auth'
 
 const P = [
   { id: 'dexlite', nama: 'DEXLITE', harga: 14200, subsidi: 0 },
@@ -8,30 +9,77 @@ const P = [
 ]
 
 const DEFAULT_SPBU = [
-  {
-    id: 'spbu-ulak-karang',
-    label: 'SPBU S. Parman',
-    noSpbu: '11251502',
-    nama: 'SPBU S. Parman - Padang',
-    alamat: 'Jl. S Parman',
-    layout: 'UlakKarang',
-  },
-  {
-    id: 'spbu-muara-kalaban',
-    label: 'SPBU Muara Kalaban',
-    noSpbu: '13265525',
-    nama: 'SPBU Muara Kalaban - Padang',
-    alamat: 'Muara Kalaban, Kec. Gn. Tuleh',
-    layout: 'MuaraKalaban',
-  },
+  { id: 'spbu-ulak-karang', label: 'SPBU S. Parman', noSpbu: '11251502', nama: 'SPBU S. Parman - Padang', alamat: 'Jl. S Parman', layout: 'UlakKarang' },
+  { id: 'spbu-muara-kalaban', label: 'SPBU Muara Kalaban', noSpbu: '13265525', nama: 'SPBU Muara Kalaban - Padang', alamat: 'Muara Kalaban, Kec. Gn. Tuleh', layout: 'MuaraKalaban' },
 ]
 
-const U = [{ id: 'u-1', username: 'admin', password: 'admin123', role: 'master', active: true }]
+const INITIAL_ADMIN = { id: 'u-1', username: 'admin', passwordHash: '', salt: '', role: 'master', active: true }
 
 export const useAppStore = create(persist((set, get) => ({
-  currentUser: null, users: U,
-  login: (u, p) => { const f = get().users.find(x => x.username === u && x.password === p && x.active); if (f) { set({ currentUser: f }); return true } return false },
+  // AUTH
+  currentUser: null,
+  users: [INITIAL_ADMIN],
+  authReady: false,
+
+  initAuth: async () => {
+    if (get().authReady) return
+    const users = get().users
+    let changed = false
+    const newUsers = await Promise.all(users.map(async u => {
+      if (!u.passwordHash && u.username === 'admin') {
+        const salt = generateSalt()
+        const hash = await hashPassword('admin123', salt)
+        changed = true
+        return { ...u, salt, passwordHash: hash }
+      }
+      return u
+    }))
+    set({ users: newUsers, authReady: true })
+  },
+
+  login: async (username, password) => {
+    const u = get().users.find(x => x.username === username && x.active)
+    if (!u) return false
+    const ok = await verifyPassword(password, u.salt, u.passwordHash)
+    if (ok) { set({ currentUser: u }); return true }
+    return false
+  },
+
   logout: () => set({ currentUser: null }),
+
+  changePassword: async (userId, oldPass, newPass) => {
+    const u = get().users.find(x => x.id === userId)
+    if (!u) return false
+    const ok = await verifyPassword(oldPass, u.salt, u.passwordHash)
+    if (!ok) return false
+    const salt = generateSalt()
+    const hash = await hashPassword(newPass, salt)
+    set(s => ({ users: s.users.map(x => x.id === userId ? { ...x, salt, passwordHash: hash } : x) }))
+    return true
+  },
+
+  addUser: async (username, password, role = 'operator') => {
+    const salt = generateSalt()
+    const hash = await hashPassword(password, salt)
+    set(s => ({
+      users: [...s.users, { id: 'u-' + Date.now(), username, salt, passwordHash: hash, role, active: true }]
+    }))
+  },
+
+  updateUser: (id, d) => set(s => ({ users: s.users.map(u => u.id === id ? { ...u, ...d } : u) })),
+
+  deleteUser: (id) => set(s => {
+    const current = s.currentUser
+    if (current && current.id === id) return {}
+    return { users: s.users.filter(u => u.id !== id) }
+  }),
+
+  resetUserPassword: async (userId, newPass) => {
+    const salt = generateSalt()
+    const hash = await hashPassword(newPass, salt)
+    set(s => ({ users: s.users.map(u => u.id === userId ? { ...u, salt, passwordHash: hash } : u) }))
+  },
+
   darkMode: 'auto',
   setDarkMode: (v) => set({ darkMode: v }),
   printerName: null, printerConnected: false,
@@ -50,15 +98,9 @@ export const useAppStore = create(persist((set, get) => ({
   setLogoSize: (v) => set({ logoSize: v }),
   spbuList: DEFAULT_SPBU,
   activeSpbuId: 'spbu-ulak-karang',
-  addSpbu: (d) => set(s => {
-    const id = 'spbu-' + Date.now()
-    return { spbuList: [...s.spbuList, { ...d, id, layout: 'Default' }], activeSpbuId: id }
-  }),
+  addSpbu: (d) => set(s => { const id = 'spbu-' + Date.now(); return { spbuList: [...s.spbuList, { ...d, id, layout: 'Default' }], activeSpbuId: id } }),
   updateSpbu: (id, d) => set(s => ({ spbuList: s.spbuList.map(x => x.id === id ? { ...x, ...d } : x) })),
-  deleteSpbu: (id) => set(s => {
-    const n = s.spbuList.filter(x => x.id !== id)
-    return { spbuList: n, activeSpbuId: s.activeSpbuId === id ? (n[0]?.id ?? null) : s.activeSpbuId }
-  }),
+  deleteSpbu: (id) => set(s => { const n = s.spbuList.filter(x => x.id !== id); return { spbuList: n, activeSpbuId: s.activeSpbuId === id ? (n[0]?.id ?? null) : s.activeSpbuId } }),
   setActiveSpbu: (id) => set({ activeSpbuId: id }),
   getActiveSpbu: () => { const s = get(); return s.spbuList.find(x => x.id === s.activeSpbuId) || s.spbuList[0] },
   produkList: P, selectedProdukId: 'pertalite',
@@ -77,11 +119,10 @@ export const useAppStore = create(persist((set, get) => ({
   }),
   deleteHistory: (id) => set(s => ({ history: s.history.filter(h => h.id !== id) })),
   clearHistory: () => set({ history: [] }),
-  getHistory: (id) => get().history.find(h => h.id === id),
   loadHistoryToForm: (id) => {
     const h = get().history.find(x => x.id === id)
     if (!h) return
     const d = h.data
     set({ selectedProdukId: d.selectedProdukId, shift: d.shift, noTrans: d.noTrans, waktu: d.waktu, pulau: d.pulau, volume: d.volume, operator: d.operator, noPlat: d.noPlat, odo: d.odo, noHp: d.noHp, cash: d.cash, change: d.change })
   },
-}), { name: 'struk-pertamini-v8' }))
+}), { name: 'struk-pertamini-v9' }))

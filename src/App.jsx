@@ -15,6 +15,7 @@ import ConnectPage from './pages/ConnectPage'
 import PreviewPage from './pages/PreviewPage'
 import SettingPage from './pages/SettingPage'
 import HistoryPage from './pages/HistoryPage'
+import LoginPage from './pages/LoginPage'
 
 const delay = (ms) => new Promise(r => setTimeout(r, ms))
 const TABS = ['connect', 'template', 'preview', 'history', 'setting']
@@ -139,11 +140,7 @@ export default function App() {
       }
       const stateForPrint = { ...state, ...d, fields: state.fields }
       const layout = spbu?.layout || 'Default'
-      const chunks = layout === 'UlakKarang'
-        ? buildStrukEscPosChunksUlakKarang(stateForPrint, spbu, produk, waktuStr, total)
-        : layout === 'MuaraKalaban'
-        ? buildStrukEscPosChunksMuaraKalaban(stateForPrint, spbu, produk, waktuStr, total)
-        : buildStrukEscPosChunks(stateForPrint, spbu, produk, waktuStr, total)
+      const chunks = layout === 'UlakKarang' ? buildStrukEscPosChunksUlakKarang(stateForPrint, spbu, produk, waktuStr, total) : layout === 'MuaraKalaban' ? buildStrukEscPosChunksMuaraKalaban(stateForPrint, spbu, produk, waktuStr, total) : buildStrukEscPosChunks(stateForPrint, spbu, produk, waktuStr, total)
       for (const chunk of chunks) { await printer.write(chunk); await delay(80) }
       showToast('✅ Print ulang sukses')
     } catch (err) { showToast('❌ ' + err.message, 4000) }
@@ -160,9 +157,11 @@ export default function App() {
 
   if (showSplash) return <Splash onDone={() => setShowSplash(false)} />
 
+  // Login check
+  if (!state.currentUser) return <LoginPage />
+
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg-app)] text-[var(--text-main)]"
-      onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+    <div className="min-h-screen flex flex-col bg-[var(--bg-app)] text-[var(--text-main)]" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <div className="flex-1 overflow-y-auto pb-24">
         {tab === 'connect' && <ConnectPage onConnect={handleConnect} onDisconnect={handleDisconnect} onTestPrint={handleTestPrint} printerStatus={printerStatus} />}
         {tab === 'template' && <TemplatePage onPreview={() => setTab('preview')} />}
