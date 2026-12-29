@@ -73,8 +73,6 @@ export default function LoginPage() {
         {loading ? 'Memproses...' : 'Masuk'}
       </button>
 
-      <div className="text-center text-xs text-white/40 mt-6">
-        Default: admin / admin123
       </div>
     </div>
   )
