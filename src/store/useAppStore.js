@@ -120,4 +120,4 @@ export const useAppStore = create(persist((set, get) => ({
     const d = h.data
     set({ selectedProdukId: d.selectedProdukId, shift: d.shift, noTrans: d.noTrans, waktu: d.waktu, pulau: d.pulau, volume: d.volume, operator: d.operator, noPlat: d.noPlat, odo: d.odo, noHp: d.noHp, cash: d.cash, change: d.change })
   },
-}), { name: 'struk-pertamini-v10' }))
+}), { name: 'struk-pertamini-v9' }))
