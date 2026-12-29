@@ -72,8 +72,6 @@ export default function LoginPage() {
         style={{ background: 'linear-gradient(90deg,#14b8a6,#2DD4BF)', boxShadow: '0 8px 24px rgba(45,212,191,.45)' }}>
         {loading ? 'Memproses...' : 'Masuk'}
       </button>
-
-      </div>
     </div>
   )
 }
