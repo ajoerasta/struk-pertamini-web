@@ -19,6 +19,7 @@ import LoginPage from './pages/LoginPage'
 
 const delay = (ms) => new Promise(r => setTimeout(r, ms))
 const TABS = ['connect', 'template', 'preview', 'history', 'setting']
+const SESSION_TIMEOUT = 10 * 60 * 1000
 
 export default function App() {
   const [showSplash, setShowSplash] = useState(true)
@@ -29,6 +30,32 @@ export default function App() {
   const state = useAppStore()
   const touchStartX = useRef(null)
   const touchStartY = useRef(null)
+
+  // ===== IDLE TIMEOUT =====
+  useEffect(() => {
+    if (!state.currentUser) return
+
+    const touchActivity = () => useAppStore.getState().setLastActivity()
+    const events = ['click', 'touchstart', 'keydown', 'scroll', 'mousemove']
+    events.forEach(e => window.addEventListener(e, touchActivity, { passive: true }))
+
+    const checkIdle = () => {
+      const last = useAppStore.getState().lastActivity
+      if (last && Date.now() - last > SESSION_TIMEOUT) {
+        useAppStore.getState().logout()
+        setToast('⏰ Session habis — login ulang')
+        setTimeout(() => setToast(null), 3000)
+      }
+    }
+
+    const interval = setInterval(checkIdle, 30000)
+    checkIdle()
+
+    return () => {
+      events.forEach(e => window.removeEventListener(e, touchActivity))
+      clearInterval(interval)
+    }
+  }, [state.currentUser])
 
   useEffect(() => {
     const applyTheme = () => {
@@ -156,8 +183,6 @@ export default function App() {
   }
 
   if (showSplash) return <Splash onDone={() => setShowSplash(false)} />
-
-  // Login check
   if (!state.currentUser) return <LoginPage />
 
   return (

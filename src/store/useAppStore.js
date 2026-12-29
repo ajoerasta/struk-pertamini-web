@@ -16,20 +16,18 @@ const DEFAULT_SPBU = [
 const INITIAL_ADMIN = { id: 'u-1', username: 'admin', passwordHash: '', salt: '', role: 'master', active: true }
 
 export const useAppStore = create(persist((set, get) => ({
-  // AUTH
   currentUser: null,
+  lastActivity: null,
   users: [INITIAL_ADMIN],
   authReady: false,
 
   initAuth: async () => {
     if (get().authReady) return
     const users = get().users
-    let changed = false
     const newUsers = await Promise.all(users.map(async u => {
       if (!u.passwordHash && u.username === 'admin') {
         const salt = generateSalt()
         const hash = await hashPassword('admin123', salt)
-        changed = true
         return { ...u, salt, passwordHash: hash }
       }
       return u
@@ -41,11 +39,12 @@ export const useAppStore = create(persist((set, get) => ({
     const u = get().users.find(x => x.username === username && x.active)
     if (!u) return false
     const ok = await verifyPassword(password, u.salt, u.passwordHash)
-    if (ok) { set({ currentUser: u }); return true }
+    if (ok) { set({ currentUser: u, lastActivity: Date.now() }); return true }
     return false
   },
 
-  logout: () => set({ currentUser: null }),
+  logout: () => set({ currentUser: null, lastActivity: null }),
+  setLastActivity: () => set({ lastActivity: Date.now() }),
 
   changePassword: async (userId, oldPass, newPass) => {
     const u = get().users.find(x => x.id === userId)
@@ -61,19 +60,15 @@ export const useAppStore = create(persist((set, get) => ({
   addUser: async (username, password, role = 'operator') => {
     const salt = generateSalt()
     const hash = await hashPassword(password, salt)
-    set(s => ({
-      users: [...s.users, { id: 'u-' + Date.now(), username, salt, passwordHash: hash, role, active: true }]
-    }))
+    set(s => ({ users: [...s.users, { id: 'u-' + Date.now(), username, salt, passwordHash: hash, role, active: true }] }))
   },
 
   updateUser: (id, d) => set(s => ({ users: s.users.map(u => u.id === id ? { ...u, ...d } : u) })),
-
   deleteUser: (id) => set(s => {
     const current = s.currentUser
     if (current && current.id === id) return {}
     return { users: s.users.filter(u => u.id !== id) }
   }),
-
   resetUserPassword: async (userId, newPass) => {
     const salt = generateSalt()
     const hash = await hashPassword(newPass, salt)
@@ -125,4 +120,4 @@ export const useAppStore = create(persist((set, get) => ({
     const d = h.data
     set({ selectedProdukId: d.selectedProdukId, shift: d.shift, noTrans: d.noTrans, waktu: d.waktu, pulau: d.pulau, volume: d.volume, operator: d.operator, noPlat: d.noPlat, odo: d.odo, noHp: d.noHp, cash: d.cash, change: d.change })
   },
-}), { name: 'struk-pertamini-v9' }))
+}), { name: 'struk-pertamini-v10' }))
