@@ -188,6 +188,7 @@ export default function SettingPage() {
           <label className="flex items-center gap-3"><input type="checkbox" checked={s.showLogo} onChange={(e) => s.setShowLogo(e.target.checked)} className="w-5 h-5" /><span className="text-sm">Tampilkan Logo</span></label>
           {s.showLogo && (
             <div>
+              <label className="flex items-center gap-3"><input type="checkbox" checked={s.autoOpenDrawer !== false} onChange={(e) => s.setAutoOpenDrawer(e.target.checked)} className="w-5 h-5" /><span className="text-sm">Auto Buka Laci (Cash Drawer)</span></label>
               <div className="text-xs text-[var(--text-muted)] mb-1">Ukuran Logo: {s.logoSize || 100}%</div>
               <input type="range" min="50" max="150" step="5" value={s.logoSize || 100} onChange={(e) => s.setLogoSize(Number(e.target.value))} className="w-full" />
             </div>

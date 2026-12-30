@@ -89,3 +89,9 @@ export function buildStrukEscPos(state, spbu, produk, waktuStr, total) {
   for (const c of chunks) { out.set(c, offset); offset += c.length }
   return out
 }
+
+// ===== CASH DRAWER =====
+// ESC p m t1 t2 — open drawer
+// m: 0 = pin 2, 1 = pin 5
+// t1: 0x19 (25 × 2ms = 50ms), t2: 0xFA (250 × 2ms = 500ms)
+export const cmdOpenDrawer = (pin = 0) => [ESC, 0x70, pin, 0x19, 0xFA]

@@ -70,3 +70,7 @@ export function buildStrukEscPosChunksUlakKarang(state, spbu, produk, waktuStr, 
   chunks.push(cmdCut())
   return chunks.map(c => new Uint8Array(c))
 }
+
+// ===== CASH DRAWER =====
+const ESC_CD = 0x1B
+export const cmdOpenDrawerUlakKarang = (pin = 0) => [ESC_CD, 0x70, pin, 0x19, 0xFA]

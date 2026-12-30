@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
 import { useAppStore } from './store/useAppStore'
 import { printer } from './services/printerService'
-import { buildStrukEscPosChunks, cmdInit, cmdAlign, textToBytes, cmdFeed, cmdCut } from './services/escpos'
-import { buildStrukEscPosChunksUlakKarang } from './services/escposUlakKarang'
-import { buildStrukEscPosChunksMuaraKalaban } from './services/escposMuaraKalaban'
+import { buildStrukEscPosChunks, cmdInit, cmdAlign, textToBytes, cmdFeed, cmdCut, cmdOpenDrawer } from './services/escpos'
+import { buildStrukEscPosChunksUlakKarang, cmdOpenDrawerUlakKarang } from './services/escposUlakKarang'
+import { buildStrukEscPosChunksMuaraKalaban, cmdOpenDrawerMuaraKalaban } from './services/escposMuaraKalaban'
 import { renderLogoToBitmap, buildRasterSeparate } from './services/receiptImage'
 
 import Splash from './components/Splash'
@@ -31,14 +31,11 @@ export default function App() {
   const touchStartX = useRef(null)
   const touchStartY = useRef(null)
 
-  // ===== IDLE TIMEOUT =====
   useEffect(() => {
     if (!state.currentUser) return
-
     const touchActivity = () => useAppStore.getState().setLastActivity()
     const events = ['click', 'touchstart', 'keydown', 'scroll', 'mousemove']
     events.forEach(e => window.addEventListener(e, touchActivity, { passive: true }))
-
     const checkIdle = () => {
       const last = useAppStore.getState().lastActivity
       if (last && Date.now() - last > SESSION_TIMEOUT) {
@@ -47,10 +44,8 @@ export default function App() {
         setTimeout(() => setToast(null), 3000)
       }
     }
-
     const interval = setInterval(checkIdle, 30000)
     checkIdle()
-
     return () => {
       events.forEach(e => window.removeEventListener(e, touchActivity))
       clearInterval(interval)
@@ -114,6 +109,13 @@ export default function App() {
     return buildStrukEscPosChunks(state, spbu, produk, waktuStr, total)
   }
 
+  function getDrawerCmd(spbu) {
+    const layout = spbu?.layout || 'Default'
+    if (layout === 'UlakKarang') return cmdOpenDrawerUlakKarang(0)
+    if (layout === 'MuaraKalaban') return cmdOpenDrawerMuaraKalaban(0)
+    return cmdOpenDrawer(0)
+  }
+
   async function handlePrint() {
     if (!state.printerConnected) { showToast('Sambung printer dulu'); return }
     setPrinting(true)
@@ -137,10 +139,19 @@ export default function App() {
       }
       const chunks = getChunks(spbu, produk, waktuStr, total)
       for (const chunk of chunks) { await printer.write(chunk); await delay(80) }
+
+      // ===== AUTO OPEN DRAWER =====
+      if (state.autoOpenDrawer) {
+        await delay(200)
+        await printer.write(new Uint8Array(getDrawerCmd(spbu)))
+        await delay(100)
+        console.log('🖨️ Cash drawer dibuka')
+      }
+
       useAppStore.getState().addHistory({
         data: { spbuNama: spbu.nama, spbuId: spbu.id, noTrans: state.noTrans, waktu: state.waktu, shift: state.shift, pulau: state.pulau, volume: state.volume, operator: state.operator, noPlat: state.noPlat, odo: state.odo, noHp: state.noHp, cash: state.cash, change: state.change, selectedProdukId: state.selectedProdukId, produkNama: produk?.nama || '', produkHarga: produk?.harga || 0, layout: spbu.layout || 'Default' }
       })
-      showToast('✅ Struk terkirim & tersimpan di riwayat')
+      showToast('✅ Struk terkirim' + (state.autoOpenDrawer ? ' & laci dibuka' : ''))
     } catch (err) { showToast('❌ ' + err.message, 4000) } finally { setPrinting(false) }
   }
 
@@ -182,13 +193,22 @@ export default function App() {
     } catch (err) { showToast('❌ ' + err.message, 4000) }
   }
 
+  async function handleTestOpenDrawer() {
+    if (!state.printerConnected) { showToast('Sambung printer dulu'); return }
+    try {
+      const spbu = state.getActiveSpbu()
+      await printer.write(new Uint8Array(getDrawerCmd(spbu)))
+      showToast('🔓 Laci dibuka (test)')
+    } catch (err) { showToast('❌ ' + err.message, 4000) }
+  }
+
   if (showSplash) return <Splash onDone={() => setShowSplash(false)} />
   if (!state.currentUser) return <LoginPage />
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-app)] text-[var(--text-main)]" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <div className="flex-1 overflow-y-auto pb-24">
-        {tab === 'connect' && <ConnectPage onConnect={handleConnect} onDisconnect={handleDisconnect} onTestPrint={handleTestPrint} printerStatus={printerStatus} />}
+        {tab === 'connect' && <ConnectPage onConnect={handleConnect} onDisconnect={handleDisconnect} onTestPrint={handleTestPrint} onTestOpenDrawer={handleTestOpenDrawer} printerStatus={printerStatus} />}
         {tab === 'template' && <TemplatePage onPreview={() => setTab('preview')} />}
         {tab === 'preview' && <PreviewPage onPrint={handlePrint} printing={printing} />}
         {tab === 'setting' && <SettingPage />}
