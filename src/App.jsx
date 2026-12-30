@@ -1,9 +1,13 @@
 import { useState, useEffect, useRef } from 'react'
 import { useAppStore } from './store/useAppStore'
 import { printer } from './services/printerService'
-import { buildStrukEscPosChunks, cmdInit, cmdAlign, textToBytes, cmdFeed, cmdCut, cmdOpenDrawer } from './services/escpos'
-import { buildStrukEscPosChunksUlakKarang, cmdOpenDrawerUlakKarang } from './services/escposUlakKarang'
-import { buildStrukEscPosChunksMuaraKalaban, cmdOpenDrawerMuaraKalaban } from './services/escposMuaraKalaban'
+import {
+  buildStrukEscPosChunks,
+  cmdInit, cmdAlign, textToBytes, cmdFeed, cmdCut,
+  cmdOpenDrawerAll,
+} from './services/escpos'
+import { buildStrukEscPosChunksUlakKarang } from './services/escposUlakKarang'
+import { buildStrukEscPosChunksMuaraKalaban } from './services/escposMuaraKalaban'
 import { renderLogoToBitmap, buildRasterSeparate } from './services/receiptImage'
 
 import Splash from './components/Splash'
@@ -95,11 +99,19 @@ export default function App() {
   }
 
   async function handleConnect() {
-    try { const name = await printer.connect(); useAppStore.setState({ printerName: name, printerConnected: true }); showToast(`Tersambung: ${name}`) }
-    catch (err) { if (err.name === 'NotFoundError') showToast('Dibatalkan'); else showToast('Gagal: ' + err.message, 4000) }
+    try {
+      const name = await printer.connect()
+      useAppStore.setState({ printerName: name, printerConnected: true })
+      showToast(`Tersambung: ${name}`)
+    } catch (err) {
+      if (err.name === 'NotFoundError') showToast('Dibatalkan')
+      else showToast('Gagal: ' + err.message, 4000)
+    }
   }
   async function handleDisconnect() {
-    await printer.disconnect(); useAppStore.setState({ printerConnected: false, printerName: null }); showToast('Printer diputus')
+    await printer.disconnect()
+    useAppStore.setState({ printerConnected: false, printerName: null })
+    showToast('Printer diputus')
   }
 
   function getChunks(spbu, produk, waktuStr, total) {
@@ -109,11 +121,40 @@ export default function App() {
     return buildStrukEscPosChunks(state, spbu, produk, waktuStr, total)
   }
 
-  function getDrawerCmd(spbu) {
+  // 🔓 5 metode sekaligus
+  async function openDrawerAll() {
+    await printer.write(new Uint8Array(cmdOpenDrawerAll()))
+  }
+
+  async function printReceipt(spbu, produk, waktuStr, total, stateForPrint) {
+    await printer.write(new Uint8Array(cmdInit()))
+    await delay(100)
+
+    if (state.showLogo) {
+      const maxWidth = state.printerSize === 80 ? 576 : 384
+      const logo = await renderLogoToBitmap(maxWidth)
+      if (logo) {
+        const { header, data } = buildRasterSeparate(logo)
+        await printer.write(new Uint8Array(cmdAlign(1))); await delay(50)
+        await printer.write(header); await delay(50)
+        await printer.write(data); await delay(50)
+        await printer.write(new Uint8Array([0x0A])); await delay(200)
+      }
+    }
+
     const layout = spbu?.layout || 'Default'
-    if (layout === 'UlakKarang') return cmdOpenDrawerUlakKarang(0)
-    if (layout === 'MuaraKalaban') return cmdOpenDrawerMuaraKalaban(0)
-    return cmdOpenDrawer(0)
+    const chunks = stateForPrint
+      ? (layout === 'UlakKarang'
+          ? buildStrukEscPosChunksUlakKarang(stateForPrint, spbu, produk, waktuStr, total)
+          : layout === 'MuaraKalaban'
+            ? buildStrukEscPosChunksMuaraKalaban(stateForPrint, spbu, produk, waktuStr, total)
+            : buildStrukEscPosChunks(stateForPrint, spbu, produk, waktuStr, total))
+      : getChunks(spbu, produk, waktuStr, total)
+
+    for (const chunk of chunks) {
+      await printer.write(chunk)
+      await delay(80)
+    }
   }
 
   async function handlePrint() {
@@ -123,83 +164,92 @@ export default function App() {
       const spbu = state.getActiveSpbu()
       const produk = state.produkList.find(p => p.id === state.selectedProdukId)
       const dt = new Date(state.waktu)
-      const waktuStr = `${String(dt.getDate()).padStart(2,'0')}/${String(dt.getMonth()+1).padStart(2,'0')}/${dt.getFullYear()} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}:${String(dt.getSeconds()).padStart(2,'0')}`
+      const waktuStr =
+        `${String(dt.getDate()).padStart(2,'0')}/${String(dt.getMonth()+1).padStart(2,'0')}/${dt.getFullYear()} ` +
+        `${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}:${String(dt.getSeconds()).padStart(2,'0')}`
       const total = (produk?.harga || 0) * state.volume
-      await printer.write(new Uint8Array(cmdInit())); await delay(100)
-      if (state.showLogo) {
-        const maxWidth = state.printerSize === 80 ? 576 : 384
-        const logo = await renderLogoToBitmap(maxWidth)
-        if (logo) {
-          const { header, data } = buildRasterSeparate(logo)
-          await printer.write(new Uint8Array(cmdAlign(1))); await delay(50)
-          await printer.write(header); await delay(50)
-          await printer.write(data); await delay(50)
-          await printer.write(new Uint8Array([0x0A])); await delay(200)
-        }
-      }
-      const chunks = getChunks(spbu, produk, waktuStr, total)
-      for (const chunk of chunks) { await printer.write(chunk); await delay(80) }
 
-      // ===== AUTO OPEN DRAWER =====
+      await printReceipt(spbu, produk, waktuStr, total)
+
+      // 🔓 AUTO OPEN DRAWER — 5 metode sekaligus
       if (state.autoOpenDrawer) {
         await delay(200)
-        await printer.write(new Uint8Array(getDrawerCmd(spbu)))
-        await delay(100)
-        console.log('🖨️ Cash drawer dibuka')
+        await openDrawerAll()
+        await delay(200)
+        console.log('🔓 Cash drawer: 5 metode dikirim')
       }
 
       useAppStore.getState().addHistory({
-        data: { spbuNama: spbu.nama, spbuId: spbu.id, noTrans: state.noTrans, waktu: state.waktu, shift: state.shift, pulau: state.pulau, volume: state.volume, operator: state.operator, noPlat: state.noPlat, odo: state.odo, noHp: state.noHp, cash: state.cash, change: state.change, selectedProdukId: state.selectedProdukId, produkNama: produk?.nama || '', produkHarga: produk?.harga || 0, layout: spbu.layout || 'Default' }
+        data: {
+          spbuNama: spbu.nama, spbuId: spbu.id, noTrans: state.noTrans,
+          waktu: state.waktu, shift: state.shift, pulau: state.pulau,
+          volume: state.volume, operator: state.operator, noPlat: state.noPlat,
+          odo: state.odo, noHp: state.noHp, cash: state.cash, change: state.change,
+          selectedProdukId: state.selectedProdukId,
+          produkNama: produk?.nama || '', produkHarga: produk?.harga || 0,
+          layout: spbu.layout || 'Default',
+        },
       })
-      showToast('✅ Struk terkirim' + (state.autoOpenDrawer ? ' & laci dibuka' : ''))
-    } catch (err) { showToast('❌ ' + err.message, 4000) } finally { setPrinting(false) }
+      showToast('✅ Struk terkirim' + (state.autoOpenDrawer ? ' & laci dibuka (5 metode)' : ''))
+    } catch (err) {
+      showToast('❌ ' + err.message, 4000)
+    } finally {
+      setPrinting(false)
+    }
   }
 
   async function handleReprint(item) {
     if (!state.printerConnected) { showToast('Sambung printer dulu'); return }
+    setPrinting(true)
     try {
       const d = item.data
       const spbu = state.spbuList.find(x => x.id === d.spbuId) || state.getActiveSpbu()
       const produk = state.produkList.find(p => p.id === d.selectedProdukId)
       const dt = new Date(d.waktu)
-      const waktuStr = `${String(dt.getDate()).padStart(2,'0')}/${String(dt.getMonth()+1).padStart(2,'0')}/${dt.getFullYear()} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}:${String(dt.getSeconds()).padStart(2,'0')}`
+      const waktuStr =
+        `${String(dt.getDate()).padStart(2,'0')}/${String(dt.getMonth()+1).padStart(2,'0')}/${dt.getFullYear()} ` +
+        `${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}:${String(dt.getSeconds()).padStart(2,'0')}`
       const total = (produk?.harga || 0) * d.volume
-      await printer.write(new Uint8Array(cmdInit())); await delay(100)
-      if (state.showLogo) {
-        const maxWidth = state.printerSize === 80 ? 576 : 384
-        const logo = await renderLogoToBitmap(maxWidth)
-        if (logo) {
-          const { header, data } = buildRasterSeparate(logo)
-          await printer.write(new Uint8Array(cmdAlign(1))); await delay(50)
-          await printer.write(header); await delay(50)
-          await printer.write(data); await delay(50)
-          await printer.write(new Uint8Array([0x0A])); await delay(200)
-        }
-      }
-      const stateForPrint = { ...state, ...d, fields: state.fields }
-      const layout = spbu?.layout || 'Default'
-      const chunks = layout === 'UlakKarang' ? buildStrukEscPosChunksUlakKarang(stateForPrint, spbu, produk, waktuStr, total) : layout === 'MuaraKalaban' ? buildStrukEscPosChunksMuaraKalaban(stateForPrint, spbu, produk, waktuStr, total) : buildStrukEscPosChunks(stateForPrint, spbu, produk, waktuStr, total)
-      for (const chunk of chunks) { await printer.write(chunk); await delay(80) }
-      showToast('✅ Print ulang sukses')
-    } catch (err) { showToast('❌ ' + err.message, 4000) }
-  }
 
-  function handleLoadToForm(item) { useAppStore.getState().loadHistoryToForm(item.id); setTab('template'); showToast('✅ Data dimuat ke form') }
+      const stateForPrint = { ...state, ...d, fields: state.fields }
+      await printReceipt(spbu, produk, waktuStr, total, stateForPrint)
+
+      if (state.autoOpenDrawer) {
+        await delay(200)
+        await openDrawerAll()
+      }
+
+      showToast('✅ Reprint sukses' + (state.autoOpenDrawer ? ' & laci dibuka' : ''))
+    } catch (err) {
+      showToast('❌ ' + err.message, 4000)
+    } finally {
+      setPrinting(false)
+    }
+  }
 
   async function handleTestPrint() {
     try {
       const bytes = [...cmdInit(), ...cmdAlign(1), ...textToBytes('TEST PRINT OK\n'), ...cmdFeed(3), ...cmdCut()]
-      await printer.write(new Uint8Array(bytes)); showToast('✅ Test print terkirim')
+      await printer.write(new Uint8Array(bytes))
+      showToast('✅ Test print terkirim')
     } catch (err) { showToast('❌ ' + err.message, 4000) }
   }
 
+  // 🔓 Test manual — 5 metode sekaligus
   async function handleTestOpenDrawer() {
     if (!state.printerConnected) { showToast('Sambung printer dulu'); return }
     try {
-      const spbu = state.getActiveSpbu()
-      await printer.write(new Uint8Array(getDrawerCmd(spbu)))
-      showToast('🔓 Laci dibuka (test)')
-    } catch (err) { showToast('❌ ' + err.message, 4000) }
+      await openDrawerAll()
+      showToast('🔓 5 metode drawer dikirim — cek laci!', 3500)
+    } catch (err) {
+      showToast('❌ ' + err.message, 4000)
+    }
+  }
+
+  function handleLoadToForm(item) {
+    useAppStore.getState().loadHistoryToForm(item.id)
+    setTab('template')
+    showToast('✅ Data dimuat ke form')
   }
 
   if (showSplash) return <Splash onDone={() => setShowSplash(false)} />
@@ -208,7 +258,15 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-app)] text-[var(--text-main)]" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <div className="flex-1 overflow-y-auto pb-24">
-        {tab === 'connect' && <ConnectPage onConnect={handleConnect} onDisconnect={handleDisconnect} onTestPrint={handleTestPrint} onTestOpenDrawer={handleTestOpenDrawer} printerStatus={printerStatus} />}
+        {tab === 'connect' && (
+          <ConnectPage
+            onConnect={handleConnect}
+            onDisconnect={handleDisconnect}
+            onTestPrint={handleTestPrint}
+            onTestOpenDrawer={handleTestOpenDrawer}
+            printerStatus={printerStatus}
+          />
+        )}
         {tab === 'template' && <TemplatePage onPreview={() => setTab('preview')} />}
         {tab === 'preview' && <PreviewPage onPrint={handlePrint} printing={printing} />}
         {tab === 'setting' && <SettingPage />}
